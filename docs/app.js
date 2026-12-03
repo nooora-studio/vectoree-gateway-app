@@ -35,6 +35,7 @@
       menu: null,
       range: 'today',
       tested: false,
+      probe: { cursor: { st: 'idle' }, claude: { st: 'idle' }, codex: { st: 'idle' } },
       speed: { status: 'idle', rows: null, best: 0 },
       lastRows: [
         { id: 'hk-1', ms: 182, st: 'ok' }, { id: 'sg-1', ms: 256, st: 'ok' }, { id: 'us-1', ms: 431, st: 'ok' }
@@ -304,9 +305,18 @@
     var bottom = on
       ? '<div class="row"><div class="state mono up"><span class="led"></span>已接入</div></div>'
       : '<div class="row"><div class="state mono up"><span class="led off"></span>未接入</div><button class="btn pri" data-act="connect" data-t="' + t.id + '">一键接入</button></div>';
+    var pb = S.probe[t.id] || { st: 'idle' }, loading = pb.st === 'loading';
+    var probeBtn = '<button class="pbtn mono' + (loading ? ' on' : '') + (on ? '' : ' mute') + '" data-act="probe" data-t="' + t.id + '"' + (loading ? ' disabled' : '') +
+      ' title="测「' + t.name + ' + 当前模型」到网关这条链路是否通；不同于顶部「测速」（测网关节点）">' + (loading ? '<span class="spin"></span>测试中' : '⚡ 测试<span class="pt2">连接</span>') + '</button>';
+    var line;
+    if (pb.st === 'loading') line = '<span class="pi lo"></span><span class="pt">探测中 · ' + t.id + ' → ' + st.model + '</span>';
+    else if (pb.st === 'ok') line = '<span class="pi ok">✓</span><span class="pt"><b>已连通 · 延迟 ' + pb.ms + ' ms</b><em>' + pb.model + '</em></span>';
+    else if (pb.st === 'fail') line = '<span class="pi bad">✕</span><span class="pt"><b>连接失败</b><em>' + esc(pb.msg) + '</em></span>';
+    else line = '<span class="pi"></span><span class="pt"><em>链路未测试 · 点右上「测试连接」</em></span>';
+    var probeLine = '<div class="probe mono ' + pb.st + '" aria-live="polite">' + line + '</div>';
     return '<div class="card' + (on ? ' on' : '') + '">' +
-      '<div class="nm"><span class="nmw">' + logo(t.id) + t.name + '</span><button class="tog' + (on ? ' on' : '') + '" data-act="toggle" data-t="' + t.id + '" aria-label="' + t.name + ' 接入开关" aria-pressed="' + on + '"></button></div>' +
-      '<div class="path mono">' + t.path + '</div><div class="grow"></div>' +
+      '<div class="nm"><span class="nmw">' + logo(t.id) + t.name + '</span><span class="nr">' + probeBtn + '<button class="tog' + (on ? ' on' : '') + '" data-act="toggle" data-t="' + t.id + '" aria-label="' + t.name + ' 接入开关" aria-pressed="' + on + '"></button></span></div>' +
+      '<div class="path mono">' + t.path + '</div><div class="grow"></div>' + probeLine +
       '<div class="lbl mono up">模型</div>' +
       '<div class="dd"><div class="sel mono' + (on ? '' : ' dim') + (S.menu === 'm-' + t.id ? ' open' : '') + '" style="min-width:0" data-act="menu" data-m="m-' + t.id + '" tabindex="0">' + st.model + '</div>' + menu + '</div>' +
       bottom + '</div>';
@@ -479,6 +489,27 @@
     toast('测速完成 · 最快 ' + best + '（假数据）');
   }
 
+
+  /* ---------- 工具卡「测试连接」（假）：测的是「该工具 + 当前模型」这条链路，和顶部测速（网关节点）区分 ---------- */
+  var TOOL_OFF = { cursor: 4, claude: 18, codex: 26 };
+  var MODEL_OFF = { 'claude-sonnet-4.5': 0, 'claude-opus-4.5': 64, 'gpt-5': 22, 'gemini-2.5-pro': 14, 'deepseek-v3.2': 46 };
+  function resetProbes(only) { TOOLS.forEach(function (t) { if ((!only || only === t.id) && S.probe[t.id].st !== 'loading') S.probe[t.id] = { st: 'idle' }; }); }
+  function probeTool(id) {
+    var t = TOOLS.filter(function (x) { return x.id === id; })[0], st = S.tools[id];
+    if (S.probe[id].st === 'loading') return;
+    S.menu = null;
+    S.probe[id] = { st: 'loading' }; render();
+    var wait = 600 + Math.random() * 400;
+    setTimeout(function () {
+      if (!st.on) {
+        S.probe[id] = { st: 'fail', msg: '请先接入' }; render(); toast('请先接入 ' + t.name + ' 再测试连接'); return;
+      }
+      var ms = Math.round(curLat() + (MODEL_OFF[st.model] || 0) + TOOL_OFF[id] + (Math.random() - 0.5) * 24);
+      S.probe[id] = { st: 'ok', ms: ms, model: st.model }; render();
+      toast(t.name + ' · ' + st.model + ' 已连通（' + ms + ' ms，假数据）');
+    }, wait);
+  }
+
   /* ---------- 交互 ---------- */
   function writeTool(id, on) {
     var t = TOOLS.filter(function (x) { return x.id === id; })[0];
@@ -499,14 +530,16 @@
       case 'menu': var m = el.getAttribute('data-m'); S.menu = S.menu === m ? null : m; render(); e.stopPropagation(); break;
       case 'pick-gw':
         if (v === 'custom') { S.menu = null; render(); toast('演示：自定义网关地址暂未接入'); break; }
-        S.gw = +v; S.menu = null; render(); setNeedle(curLat()); toast('已切到 ' + GW[S.gw].id + ' · ' + GW[S.gw].url); break;
+        S.gw = +v; S.menu = null; resetProbes(); render(); setNeedle(curLat()); toast('已切到 ' + GW[S.gw].id + ' · ' + GW[S.gw].url); break;
       case 'pick-model':
         var kind = el.getAttribute('data-k');
         if (kind === 'all') onList().forEach(function (x) { S.tools[x.id].model = v; });
         else S.tools[kind].model = v;
+        resetProbes(kind === 'all' ? null : kind);
         S.menu = null; render(); toast((kind === 'all' ? '全部已接入工具' : TOOLS.filter(function (x) { return x.id === kind; })[0].name) + ' 已切换模型 → ' + v); break;
-      case 'toggle': writeTool(t, !S.tools[t].on); render(); setNeedle(curLat()); break;
-      case 'connect': writeTool(t, true); render(); setNeedle(curLat()); break;
+      case 'probe': probeTool(t); break;
+      case 'toggle': writeTool(t, !S.tools[t].on); resetProbes(t); render(); setNeedle(curLat()); break;
+      case 'connect': writeTool(t, true); resetProbes(t); render(); setNeedle(curLat()); break;
       case 'speed': if (location.hash !== '#/speed') history.pushState(null, '', '#/speed'); runSpeed(); break;
       case 'usage': go('#/usage'); break;
       case 'back': go('#/app'); break;
