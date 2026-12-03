@@ -324,3 +324,49 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pbtn:hover:not(:disabled),.pbtn.mute:hover:not(:disabled){background:rgba(17,17,17,.06);border-color:rgba(17,17,17,.6);color:var(--ink)}
 .pbtn.on{cursor:default;color:var(--ink);border-color:rgba(17,17,17,.45)}
 .pbtn .spin{width:8px;height:8px;border-width:1.5px;border-color:var(--mute);border-right-color:transparent}
+
+/* ===== 模型库入口 + 页 ===== */
+.mlink{margin-left:8px;font-size:10px;color:var(--mute);cursor:pointer;text-transform:none;letter-spacing:.04em;font-weight:400;border-bottom:1px solid transparent}
+.mlink:hover{color:var(--ink);background:var(--acid);border-bottom-color:var(--ink)}
+.msearch{flex:0 1 280px}
+.msearch input{width:100%;border:0;border-bottom:2px solid var(--ink);background:transparent;padding:6px 2px;font-size:13px;color:var(--ink);outline:none}
+.msearch input::placeholder{color:var(--mute)}
+.msearch input:focus{background:rgba(216,255,0,.25)}
+.mbody{padding-top:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+.chips .chip{border:1px solid rgba(17,17,17,.28);background:transparent;padding:4px 12px;font-size:11px;cursor:pointer;color:var(--ink)}
+.chips .chip:hover{border-color:var(--ink)}
+.chips .chip.on{background:var(--acid);border:2px solid var(--ink);font-weight:700;box-shadow:3px 3px 0 var(--ink)}
+.mgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.mcata{background:var(--fill);border:1px solid var(--edge);border-top:3px solid var(--ink);padding:14px 16px 14px;display:flex;flex-direction:column;gap:10px;position:relative;
+ background-image:radial-gradient(rgba(17,17,17,.08) 1px,transparent 1px);background-size:10px 10px}
+.mcata.on{background:#fff;border-color:var(--ink)}
+.mcata.on:before{content:"";position:absolute;left:-1px;right:-1px;top:-3px;height:5px;background:var(--acid);border:1.5px solid var(--ink);border-bottom-width:0}
+.mcata.auto{border-left:4px solid var(--ink)}
+.mh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;cursor:pointer}
+.mid{display:flex;flex-direction:column;gap:4px;min-width:0}
+.mid .vendor{font-size:10px;color:var(--mute)}
+.fid{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fid b{font-size:13.5px;font-weight:700;cursor:pointer}
+.fid b:hover{background:var(--acid)}
+.cbtn{border:0;border-bottom:1px solid rgba(17,17,17,.35);background:transparent;font:inherit;font-size:10px;color:var(--mute);cursor:pointer;padding:0;letter-spacing:.06em;text-transform:uppercase}
+.cbtn:hover{color:var(--ink);border-bottom-color:var(--ink);background:var(--acid)}
+.mbad{font-size:10px;padding:2px 7px;border:1px solid var(--ink);white-space:nowrap;flex:none;letter-spacing:.04em}
+.mbad.cur{background:var(--acid);font-weight:700}
+.mbad.some{background:transparent;color:var(--mute)}
+.mbad.auto{background:var(--ink);color:var(--paper)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags i{font-style:normal;border:1px solid rgba(17,17,17,.28);padding:2px 7px;font-size:10.5px;background:rgba(250,250,242,.7)}
+.mp{font-size:12px}
+.mp em{font-style:normal;color:var(--mute);font-size:10.5px;font-weight:400}
+.mact{display:flex;gap:8px;margin-top:2px}
+.mact .btn{padding:5px 10px;font-size:12px}
+.mact .btn:disabled{opacity:.7;background:var(--acid);cursor:default;pointer-events:none}
+.mdet{border-top:1px solid var(--hair);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.mdet p{font-size:13px;line-height:1.55;margin:0}
+.dk{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:11px;color:var(--mute)}
+@media (max-width:980px){
+  .mgrid{grid-template-columns:1fr}
+  .msearch{flex:1 1 100%}
+  .uphead{align-items:stretch}
+}

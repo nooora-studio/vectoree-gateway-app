@@ -9,9 +9,77 @@
     { id: 'us-1', url: 'us.gateway.vectoree.net/v1', lat: 431 }
   ];
   var MODELS = [
-    ['claude-sonnet-4.5', ''], ['claude-opus-4.5', '贵'], ['gpt-5', ''],
-    ['gemini-2.5-pro', ''], ['deepseek-v3.2', '省']
+    ['claude-sonnet-4.5', ''], ['claude-opus-4.5', '贵'], ['claude-haiku-4.5', '快'],
+    ['gpt-5', ''], ['gpt-5-mini', '快'],
+    ['gemini-2.5-pro', ''], ['gemini-2.5-flash', '快'],
+    ['deepseek-v3.2', '省'], ['deepseek-r1', ''],
+    ['kimi-k2', '']
   ];
+  /* 模型库：完整 ID 与用量页前 7 个对齐，再补常见模型；vectoree/auto 置顶 */
+  var CATALOG = [
+    { id: 'vectoree/auto', short: 'vectoree/auto', prov: 'vectoree', vendor: 'Vectoree', auto: true,
+      tags: ['自动路由'], inP: null, outP: null, ctx: '—',
+      blurb: '自动路由 · 从候选里挑一个。网关在当前可用候选中做路由，具体策略由网关决定。' },
+    { id: 'anthropic/claude-sonnet-4.5', short: 'claude-sonnet-4.5', prov: 'anthropic', vendor: 'Anthropic',
+      tags: ['代码', '推理', '长上下文'], inP: 3, outP: 15, ctx: '200K',
+      blurb: '日常编码与分析的主力，平衡速度与质量。' },
+    { id: 'anthropic/claude-opus-4.5', short: 'claude-opus-4.5', prov: 'anthropic', vendor: 'Anthropic',
+      tags: ['推理', '长上下文', '代码'], inP: 8, outP: 30, ctx: '200K',
+      blurb: '更重的推理与复杂任务，单价更高。' },
+    { id: 'anthropic/claude-haiku-4.5', short: 'claude-haiku-4.5', prov: 'anthropic', vendor: 'Anthropic',
+      tags: ['快速', '代码'], inP: 1, outP: 5, ctx: '200K',
+      blurb: '低延迟、适合短轮次与补全。' },
+    { id: 'openai/gpt-5', short: 'gpt-5', prov: 'openai', vendor: 'OpenAI',
+      tags: ['代码', '推理'], inP: 4, outP: 16, ctx: '256K',
+      blurb: '通用对话与编码。' },
+    { id: 'openai/gpt-5-mini', short: 'gpt-5-mini', prov: 'openai', vendor: 'OpenAI',
+      tags: ['快速'], inP: 0.8, outP: 3.2, ctx: '128K',
+      blurb: '更轻量的 GPT-5 档，适合高频短请求。' },
+    { id: 'google/gemini-2.5-pro', short: 'gemini-2.5-pro', prov: 'google', vendor: 'Google',
+      tags: ['多模态', '长上下文', '推理'], inP: 2.5, outP: 15, ctx: '1M',
+      blurb: '长上下文与多模态理解。' },
+    { id: 'google/gemini-2.5-flash', short: 'gemini-2.5-flash', prov: 'google', vendor: 'Google',
+      tags: ['快速', '多模态', '长上下文'], inP: 0.3, outP: 2.5, ctx: '1M',
+      blurb: '同系列的快速档。' },
+    { id: 'deepseek/deepseek-v3.2', short: 'deepseek-v3.2', prov: 'deepseek', vendor: 'DeepSeek',
+      tags: ['代码', '快速'], inP: 0.28, outP: 1.2, ctx: '128K',
+      blurb: '编码与通用任务，单价较低。' },
+    { id: 'deepseek/deepseek-r1', short: 'deepseek-r1', prov: 'deepseek', vendor: 'DeepSeek',
+      tags: ['推理'], inP: 0.55, outP: 2.2, ctx: '128K',
+      blurb: '偏推理的 DeepSeek 档。' },
+    { id: 'moonshot/kimi-k2', short: 'kimi-k2', prov: 'moonshot', vendor: 'Moonshot',
+      tags: ['长上下文', '代码'], inP: 0.6, outP: 2.5, ctx: '256K',
+      blurb: '长上下文编码与阅读。' }
+  ];
+  var VENDORS = [
+    { id: '', name: '全部' },
+    { id: 'vectoree', name: 'Vectoree' },
+    { id: 'anthropic', name: 'Anthropic' },
+    { id: 'openai', name: 'OpenAI' },
+    { id: 'google', name: 'Google' },
+    { id: 'deepseek', name: 'DeepSeek' },
+    { id: 'moonshot', name: 'Moonshot' }
+  ];
+  function catalogOf(id) {
+    id = id || '';
+    return CATALOG.filter(function (m) { return m.short === id || m.id === id; })[0] || null;
+  }
+  function modelUse(short) {
+    var on = onList(), pool = on.length ? on : TOOLS;
+    var n = pool.filter(function (t) { return S.tools[t.id].model === short; }).length;
+    if (!n) return '';
+    return n === pool.length ? 'all' : 'some';
+  }
+  function filteredCatalog() {
+    var q = (S.q || '').trim().toLowerCase(), v = S.vendor || '';
+    return CATALOG.filter(function (m) {
+      if (v && m.prov !== v) return false;
+      if (!q) return true;
+      var hay = (m.id + ' ' + m.short + ' ' + m.vendor + ' ' + m.tags.join(' ') + ' ' + (m.blurb || '')).toLowerCase();
+      return hay.indexOf(q) >= 0;
+    });
+  }
+
   var TOOLS = [
     { id: 'cursor', name: 'Cursor', path: '~/.cursor/mcp' },
     { id: 'claude', name: 'Claude Code', path: '~/.claude/settings.json' },
@@ -34,6 +102,9 @@
       gw: 0,
       menu: null,
       range: 'today',
+      q: '',
+      vendor: '',
+      openM: null,
       tested: false,
       probe: { cursor: { st: 'idle' }, claude: { st: 'idle' }, codex: { st: 'idle' } },
       speed: { status: 'idle', rows: null, best: 0 },
@@ -48,6 +119,7 @@
     var h = location.hash || '';
     if (!loggedIn() || h === '#/login') return 'gate';
     if (h === '#/usage') return 'usage';
+    if (h === '#/models') return 'models';
     return 'main';
   }
   function go(h) { if (location.hash === h) { route(); } else { location.hash = h; } }
@@ -60,7 +132,7 @@
     if (S.screen === 'main' && h === '#/speed') {
       var p = $('#p-speed'); if (p) { p.scrollIntoView({ block: 'nearest' }); p.classList.add('flash'); }
     }
-    if (S.screen === 'usage') window.scrollTo(0, 0);
+    if (S.screen === 'usage' || S.screen === 'models') window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
   var needleV = GW[0].lat;
@@ -268,10 +340,16 @@
       });
       items += '<div data-act="pick-gw" data-v="custom"><span>自定义地址…</span><small>手填</small></div>';
     } else {
-      MODELS.forEach(function (m) {
-        items += '<div data-act="pick-model" data-k="' + kind + '" data-v="' + m[0] + '"' + (m[0] === cur ? ' class="s"' : '') + '><span>' + m[0] + '</span>' +
-          (m[1] ? '<small>' + m[1] + '</small>' : (m[0] === cur ? '<small>✓</small>' : '')) + '</div>';
-      });
+      var seen = {};
+      function addM(id, tag) {
+        if (seen[id]) return; seen[id] = 1;
+        items += '<div data-act="pick-model" data-k="' + kind + '" data-v="' + id + '"' + (id === cur ? ' class="s"' : '') + '><span>' + id + '</span>' +
+          (tag ? '<small>' + tag + '</small>' : (id === cur ? '<small>✓</small>' : '')) + '</div>';
+      }
+      if (cur) addM(cur, cur === 'vectoree/auto' ? '自动' : '');
+      MODELS.forEach(function (m) { addM(m[0], m[1]); });
+      addM('vectoree/auto', '自动');
+      items += '<div data-act="models"><span>浏览全部模型</span><small>模型库 →</small></div>';
     }
     return '<div class="menu mono" role="listbox">' + items + '</div>';
   }
@@ -293,7 +371,7 @@
     return '<div class="status">' +
       '<div class="cell" style="width:240px"><div class="lbl mono up">状态</div><div class="big"><span class="led' + (off ? ' off' : '') + '"></span>' + (off ? '未接入' : '已接入 ' + n + '/3') + '</div><div class="sub mono ledrow">' + leds + '</div></div>' +
       '<div class="cell"><div class="lbl mono up">网关</div><div class="dd"><div class="sel mono' + (S.menu === 'gw' ? ' open' : '') + '" data-act="menu" data-m="gw" tabindex="0" style="min-width:210px">' + g.url + '</div>' + (S.menu === 'gw' ? ddMenu('gw') : '') + '</div></div>' +
-      '<div class="cell"><div class="lbl mono up">模型</div><div class="dd"><div class="sel mono' + (S.menu === 'model' ? ' open' : '') + (off ? ' dim' : '') + '" data-act="menu" data-m="model" tabindex="0" style="min-width:190px">' + (gm || '— 未选择 —') + '</div>' + (S.menu === 'model' ? ddMenu('all', gm) : '') + '</div></div>' +
+      '<div class="cell"><div class="lbl mono up">模型 <span class="mlink" data-act="models">模型库 →</span></div><div class="dd"><div class="sel mono' + (S.menu === 'model' ? ' open' : '') + (off ? ' dim' : '') + '" data-act="menu" data-m="model" tabindex="0" style="min-width:190px">' + (gm || '— 未选择 —') + '</div>' + (S.menu === 'model' ? ddMenu('all', gm) : '') + '</div></div>' +
       '<div class="cell lat"><div class="lbl mono up">延迟</div><div class="t"><div class="metric mono">' + (showL ? curLat() + '<small>ms</small>' : '—<small>ms</small>') + '</div></div>' +
       '<div class="scale"><div class="tr"></div>' + (showL ? '<div class="zn"></div>' : '') + '<div class="tk"></div>' + (showL ? '<i class="pt" style="left:' + pos + '%"></i>' : '') + '</div></div>' +
       '<div class="cell end"><button class="btn' + (S.speed.status === 'running' ? ' on' : '') + '" data-act="speed">⚡ 测速</button><button class="btn" data-act="usage">▤ 用量</button></div>' +
@@ -433,6 +511,51 @@
       '<div class="foot mono up"><span>demo · 假数据 · 数据按「工具×模型」生成，各维度合计一致</span><span class="foot-links"><a data-act="back">▸ 返回主界面</a></span><span>账单 / 充值 → 官网</span></div></div>';
   }
 
+
+  /* ---------- 模型库页 ---------- */
+  function moneyM(n) { return n == null ? '—' : '$' + (Number(n).toFixed(n < 1 && n > 0 ? 2 : (n % 1 ? 2 : 0))); }
+  function modelCard(m) {
+    var use = modelUse(m.short), open = S.openM === m.short;
+    var tags = m.tags.map(function (t) { return '<i>' + t + '</i>'; }).join('');
+    var price = m.auto ? '<span class="mp">价格由实际落到的候选决定</span>' :
+      '<span class="mp mono"><b>' + moneyM(m.inP) + '</b> / <b>' + moneyM(m.outP) + '</b> <em>in / out · 每百万 token</em></span>';
+    var badge = use === 'all' ? '<span class="mbad cur">当前使用中</span>' : (use === 'some' ? '<span class="mbad some">部分工具</span>' : '');
+    if (m.auto) badge = '<span class="mbad auto">自动路由</span>' + badge;
+    var act = use === 'all'
+      ? '<button class="btn" disabled>当前使用中</button>'
+      : '<button class="btn pri" data-act="use-model" data-v="' + m.short + '">设为当前模型</button>';
+    var det = !open ? '' : '<div class="mdet"><p>' + esc(m.blurb) + '</p>' +
+      '<div class="dk mono"><span>上下文 ' + m.ctx + '</span>' +
+      (m.auto ? '<span>不承诺具体路由策略</span>' : '<span>输入 ' + moneyM(m.inP) + ' / 百万 tok</span><span>输出 ' + moneyM(m.outP) + ' / 百万 tok</span>') +
+      '<span>厂商 ' + m.vendor + '</span></div></div>';
+    return '<div class="mcata' + (use === 'all' ? ' on' : '') + (m.auto ? ' auto' : '') + (open ? ' open' : '') + '">' +
+      '<div class="mh" data-act="open-model" data-v="' + m.short + '">' +
+      '<div class="mid"><span class="vendor mono up">' + m.vendor + '</span><span class="fid mono" title="点击复制完整模型名"><b data-act="copy" data-v="' + m.id + '">' + m.id + '</b><button class="cbtn" data-act="copy" data-v="' + m.id + '" title="复制模型名">复制</button></span></div>' +
+      badge + '</div>' +
+      '<div class="tags mono">' + tags + '</div>' + price +
+      det +
+      '<div class="mact">' + act + '<button class="btn" data-act="open-model" data-v="' + m.short + '">' + (open ? '收起' : '详情') + '</button></div>' +
+      '</div>';
+  }
+  function modelGrid() {
+    var list = filteredCatalog();
+    if (!list.length) return '<div class="empty mono" style="min-height:160px">没有匹配「' + esc(S.q || S.vendor) + '」的模型</div>';
+    return list.map(modelCard).join('');
+  }
+  function modelsView() {
+    var list = filteredCatalog(), n = list.length;
+    var chips = VENDORS.map(function (v) {
+      return '<button type="button" class="chip' + (S.vendor === v.id ? ' on' : '') + '" data-act="vendor" data-v="' + v.id + '">' + v.name + '</button>';
+    }).join('');
+    return '<div class="win uwin">' + title(true) +
+      '<div class="uphead"><button class="btn" data-act="back">← 返回主界面</button>' +
+      '<div class="mono ut"><span class="up" style="font-weight:700">模型库 · MODELS</span><em id="mcnt">' + n + ' / ' + CATALOG.length + ' 个模型 · 完整名可复制，用作模型名</em></div>' +
+      '<div class="msearch"><input id="mq" class="mono" type="search" placeholder="搜索模型名 / 厂商 / 能力" value="' + esc(S.q || '') + '" autocomplete="off" spellcheck="false"></div></div>' +
+      '<div class="ubody mbody"><div class="chips mono">' + chips + '</div>' +
+      '<div class="mgrid" id="mgrid">' + modelGrid() + '</div></div>' +
+      '<div class="foot mono up"><span>demo · 假数据 · 价格为展示用档位，与用量页混合价量级自洽</span><span class="foot-links"><a data-act="back">▸ 返回主界面</a></span><span>账号 / Key / 席位 / 计费 → 官网</span></div></div>';
+  }
+
   function mainView() {
     var none = onList().length === 0;
     return '<div class="win">' + title(true) + statusStrip() +
@@ -457,7 +580,8 @@
       '<div class="foot mono up"><span>demo · 假数据</span><span>账号 / Key / 席位 / 计费 → 官网</span></div></div>';
   }
   function render() {
-    $('#app').innerHTML = S.screen === 'gate' ? gateView() : S.screen === 'usage' ? usageView() : mainView();
+    $('#app').innerHTML = S.screen === 'gate' ? gateView() : S.screen === 'usage' ? usageView() : S.screen === 'models' ? modelsView() : mainView();
+    if (S.screen === 'models') { var mq = $('#mq'); if (mq) { mq.value = S.q || ''; } }
     if (S.screen === 'gate') { var k = $('#key'); if (k) k.focus(); }
   }
 
@@ -492,7 +616,7 @@
 
   /* ---------- 工具卡「测试连接」（假）：测的是「该工具 + 当前模型」这条链路，和顶部测速（网关节点）区分 ---------- */
   var TOOL_OFF = { cursor: 4, claude: 18, codex: 26 };
-  var MODEL_OFF = { 'claude-sonnet-4.5': 0, 'claude-opus-4.5': 64, 'gpt-5': 22, 'gemini-2.5-pro': 14, 'deepseek-v3.2': 46 };
+  var MODEL_OFF = { 'claude-sonnet-4.5': 0, 'claude-opus-4.5': 64, 'claude-haiku-4.5': -8, 'gpt-5': 22, 'gpt-5-mini': 8, 'gemini-2.5-pro': 14, 'gemini-2.5-flash': -4, 'deepseek-v3.2': 46, 'deepseek-r1': 38, 'kimi-k2': 20, 'vectoree/auto': 10 };
   function resetProbes(only) { TOOLS.forEach(function (t) { if ((!only || only === t.id) && S.probe[t.id].st !== 'loading') S.probe[t.id] = { st: 'idle' }; }); }
   function probeTool(id) {
     var t = TOOLS.filter(function (x) { return x.id === id; })[0], st = S.tools[id];
@@ -542,10 +666,23 @@
       case 'connect': writeTool(t, true); resetProbes(t); render(); setNeedle(curLat()); break;
       case 'speed': if (location.hash !== '#/speed') history.pushState(null, '', '#/speed'); runSpeed(); break;
       case 'usage': go('#/usage'); break;
+      case 'models': go('#/models'); break;
       case 'back': go('#/app'); break;
       case 'home': if (loggedIn()) go('#/app'); break;
       case 'range': S.range = v; render(); break;
       case 'export': toast('演示：导出 CSV（假数据，未生成文件）'); break;
+      case 'vendor': S.vendor = v || ''; S.openM = null; render(); var mq2 = $('#mq'); if (mq2) { mq2.focus(); mq2.setSelectionRange((mq2.value || '').length, (mq2.value || '').length); } break;
+      case 'open-model': S.openM = S.openM === v ? null : v; render(); break;
+      case 'copy':
+        var name = el.getAttribute('data-v') || '';
+        function ok() { toast('已复制 ' + name); }
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(name).then(ok, ok); else ok();
+        e.stopPropagation(); break;
+      case 'use-model':
+        TOOLS.forEach(function (x) { S.tools[x.id].model = v; });
+        resetProbes(); S.menu = null; render();
+        toast('已设为当前模型 · ' + (catalogOf(v) ? catalogOf(v).id : v));
+        break;
       case 'fastest':
         var bi = GW.map(function (g) { return g.id; }).indexOf(S.speed.best);
         if (bi === S.gw) toast('当前已经是最快网关 ' + S.speed.best); else { S.gw = bi; render(); setNeedle(curLat()); toast('已切到最快网关 ' + S.speed.best); }
@@ -553,6 +690,14 @@
       case 'reset-empty': S = freshState(true); S.screen = 'main'; history.replaceState(null, '', '#/app'); needleV = curLat(); render(); break;
       case 'reset': S = freshState(false); S.screen = 'main'; history.replaceState(null, '', '#/app'); needleV = curLat(); render(); break;
     }
+  });
+
+  document.addEventListener('input', function (e) {
+    if (!e.target || e.target.id !== 'mq') return;
+    S.q = e.target.value;
+    var g = $('#mgrid'), c = $('#mcnt');
+    if (g) g.innerHTML = modelGrid();
+    if (c) c.textContent = filteredCatalog().length + ' / ' + CATALOG.length + ' 个模型 · 完整名可复制，用作模型名';
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && S.menu) { S.menu = null; render(); }
