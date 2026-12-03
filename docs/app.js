@@ -19,37 +19,48 @@
   var CATALOG = [
     { id: 'vectoree/auto', short: 'vectoree/auto', prov: 'vectoree', vendor: 'Vectoree', auto: true,
       tags: ['自动路由'], inP: null, outP: null, ctx: '—',
-      blurb: '自动路由 · 从候选里挑一个。网关在当前可用候选中做路由，具体策略由网关决定。' },
+      blurb: '自动路由 · 从候选里挑一个。网关在当前可用候选中做路由，具体策略由网关决定。',
+      maxOut: '—', mm: false, about: '不指定具体模型，由网关从当前可用的候选里挑一个。具体落到哪一个由网关决定，这里不承诺策略，也不给出固定价格。' },
     { id: 'anthropic/claude-sonnet-4.5', short: 'claude-sonnet-4.5', prov: 'anthropic', vendor: 'Anthropic',
       tags: ['代码', '推理', '长上下文'], inP: 3, outP: 15, ctx: '200K',
-      blurb: '日常编码与分析的主力，平衡速度与质量。' },
+      blurb: '日常编码与分析的主力，平衡速度与质量。',
+      maxOut: '64K', mm: false, about: '适合日常写代码、改代码、读代码和一般分析。对大多数编程任务够用，速度和效果比较均衡，没有同系列更高档那么贵。' },
     { id: 'anthropic/claude-opus-4.5', short: 'claude-opus-4.5', prov: 'anthropic', vendor: 'Anthropic',
       tags: ['推理', '长上下文', '代码'], inP: 8, outP: 30, ctx: '200K',
-      blurb: '更重的推理与复杂任务，单价更高。' },
+      blurb: '更重的推理与复杂任务，单价更高。',
+      maxOut: '32K', mm: false, about: '更适合需要多步推理、复杂设计或仔细审查的任务。同样能写代码，但单价更高，响应通常也更慢。' },
     { id: 'anthropic/claude-haiku-4.5', short: 'claude-haiku-4.5', prov: 'anthropic', vendor: 'Anthropic',
       tags: ['快速', '代码'], inP: 1, outP: 5, ctx: '200K',
-      blurb: '低延迟、适合短轮次与补全。' },
+      blurb: '低延迟、适合短轮次与补全。',
+      maxOut: '16K', mm: false, about: '适合补全、短问答和需要更快返回的轮次。复杂推理和长任务不如同系列更高档。' },
     { id: 'openai/gpt-5', short: 'gpt-5', prov: 'openai', vendor: 'OpenAI',
       tags: ['代码', '推理'], inP: 4, outP: 16, ctx: '256K',
-      blurb: '通用对话与编码。' },
+      blurb: '通用对话与编码。',
+      maxOut: '32K', mm: false, about: '通用对话、写作和编程都可以。在网关里作为 OpenAI 的主力档使用。' },
     { id: 'openai/gpt-5-mini', short: 'gpt-5-mini', prov: 'openai', vendor: 'OpenAI',
       tags: ['快速'], inP: 0.8, outP: 3.2, ctx: '128K',
-      blurb: '更轻量的 GPT-5 档，适合高频短请求。' },
+      blurb: '更轻量的 GPT-5 档，适合高频短请求。',
+      maxOut: '16K', mm: false, about: '更轻、单价更低的一档，适合高频短请求。重推理或很长的上下文，建议用更高档。' },
     { id: 'google/gemini-2.5-pro', short: 'gemini-2.5-pro', prov: 'google', vendor: 'Google',
       tags: ['多模态', '长上下文', '推理'], inP: 2.5, outP: 15, ctx: '1M',
-      blurb: '长上下文与多模态理解。' },
+      blurb: '长上下文与多模态理解。',
+      maxOut: '64K', mm: true, about: '上下文窗口大，能处理很长的材料，也支持图像等输入。适合需要读大量上下文或带图的任务。' },
     { id: 'google/gemini-2.5-flash', short: 'gemini-2.5-flash', prov: 'google', vendor: 'Google',
       tags: ['快速', '多模态', '长上下文'], inP: 0.3, outP: 2.5, ctx: '1M',
-      blurb: '同系列的快速档。' },
+      blurb: '同系列的快速档。',
+      maxOut: '64K', mm: true, about: '同系列的快速档，同样支持长上下文和多模态。效果通常不及 Pro，更看重返回速度和单价。' },
     { id: 'deepseek/deepseek-v3.2', short: 'deepseek-v3.2', prov: 'deepseek', vendor: 'DeepSeek',
       tags: ['代码', '快速'], inP: 0.28, outP: 1.2, ctx: '128K',
-      blurb: '编码与通用任务，单价较低。' },
+      blurb: '编码与通用任务，单价较低。',
+      maxOut: '8K', mm: false, about: '主要用于代码和一般文本，单价较低。不作为多模态模型使用。' },
     { id: 'deepseek/deepseek-r1', short: 'deepseek-r1', prov: 'deepseek', vendor: 'DeepSeek',
       tags: ['推理'], inP: 0.55, outP: 2.2, ctx: '128K',
-      blurb: '偏推理的 DeepSeek 档。' },
+      blurb: '偏推理的 DeepSeek 档。',
+      maxOut: '32K', mm: false, about: '偏推理，适合需要逐步分析的问题。响应可能更长，不强调多模态。' },
     { id: 'moonshot/kimi-k2', short: 'kimi-k2', prov: 'moonshot', vendor: 'Moonshot',
       tags: ['长上下文', '代码'], inP: 0.6, outP: 2.5, ctx: '256K',
-      blurb: '长上下文编码与阅读。' }
+      blurb: '长上下文编码与阅读。',
+      maxOut: '16K', mm: false, about: '适合较长文档的阅读和编码。按文本模型使用，上下文窗口较大。' },
   ];
   var VENDORS = [
     { id: '', name: '全部' },
@@ -60,6 +71,12 @@
     { id: 'deepseek', name: 'DeepSeek' },
     { id: 'moonshot', name: 'Moonshot' }
   ];
+
+  function modelSlug(m) { return m.id.replace(/\//g, '-'); }
+  function catalogBySlug(slug) {
+    slug = decodeURIComponent(slug || '');
+    return CATALOG.filter(function (m) { return modelSlug(m) === slug || m.id === slug || m.short === slug; })[0] || null;
+  }
   function catalogOf(id) {
     id = id || '';
     return CATALOG.filter(function (m) { return m.short === id || m.id === id; })[0] || null;
@@ -119,20 +136,21 @@
     var h = location.hash || '';
     if (!loggedIn() || h === '#/login') return 'gate';
     if (h === '#/usage') return 'usage';
+    if (h.indexOf('#/models/') === 0) return 'model';
     if (h === '#/models') return 'models';
     return 'main';
   }
   function go(h) { if (location.hash === h) { route(); } else { location.hash = h; } }
   function route() {
     var h = location.hash || '';
-    if (!loggedIn() && h && h !== '#/login') { history.replaceState(null, '', '#/login'); h = '#/login'; }
+    if (!loggedIn() && h && h !== '#/login') { sessionStorage.setItem('vg-next', h); history.replaceState(null, '', '#/login'); h = '#/login'; }
     if (loggedIn() && (!h || h === '#/login' && false)) { history.replaceState(null, '', '#/app'); h = '#/app'; }
     if (S.speed.status === 'done' && h !== '#/speed') { S.speed = { status: 'idle', rows: null, best: S.speed.best }; }
     S.screen = routeFromHash(); S.menu = null; render();
     if (S.screen === 'main' && h === '#/speed') {
       var p = $('#p-speed'); if (p) { p.scrollIntoView({ block: 'nearest' }); p.classList.add('flash'); }
     }
-    if (S.screen === 'usage' || S.screen === 'models') window.scrollTo(0, 0);
+    if (S.screen === 'usage' || S.screen === 'models' || S.screen === 'model') window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
   var needleV = GW[0].lat;
@@ -515,7 +533,7 @@
   /* ---------- 模型库页 ---------- */
   function moneyM(n) { return n == null ? '—' : '$' + (Number(n).toFixed(n < 1 && n > 0 ? 2 : (n % 1 ? 2 : 0))); }
   function modelCard(m) {
-    var use = modelUse(m.short), open = S.openM === m.short;
+    var use = modelUse(m.short), slug = modelSlug(m);
     var tags = m.tags.map(function (t) { return '<i>' + t + '</i>'; }).join('');
     var price = m.auto ? '<span class="mp">价格由实际落到的候选决定</span>' :
       '<span class="mp mono"><b>' + moneyM(m.inP) + '</b> / <b>' + moneyM(m.outP) + '</b> <em>in / out · 每百万 token</em></span>';
@@ -524,17 +542,12 @@
     var act = use === 'all'
       ? '<button class="btn" disabled>当前使用中</button>'
       : '<button class="btn pri" data-act="use-model" data-v="' + m.short + '">设为当前模型</button>';
-    var det = !open ? '' : '<div class="mdet"><p>' + esc(m.blurb) + '</p>' +
-      '<div class="dk mono"><span>上下文 ' + m.ctx + '</span>' +
-      (m.auto ? '<span>不承诺具体路由策略</span>' : '<span>输入 ' + moneyM(m.inP) + ' / 百万 tok</span><span>输出 ' + moneyM(m.outP) + ' / 百万 tok</span>') +
-      '<span>厂商 ' + m.vendor + '</span></div></div>';
-    return '<div class="mcata' + (use === 'all' ? ' on' : '') + (m.auto ? ' auto' : '') + (open ? ' open' : '') + '">' +
-      '<div class="mh" data-act="open-model" data-v="' + m.short + '">' +
-      '<div class="mid"><span class="vendor mono up">' + m.vendor + '</span><span class="fid mono" title="点击复制完整模型名"><b data-act="copy" data-v="' + m.id + '">' + m.id + '</b><button class="cbtn" data-act="copy" data-v="' + m.id + '" title="复制模型名">复制</button></span></div>' +
+    return '<div class="mcata' + (use === 'all' ? ' on' : '') + (m.auto ? ' auto' : '') + '">' +
+      '<div class="mh" data-act="open-model" data-v="' + slug + '">' +
+      '<div class="mid"><span class="vendor mono up">' + m.vendor + '</span><span class="fid mono"><b data-act="open-model" data-v="' + slug + '">' + m.id + '</b><button class="cbtn" data-act="copy" data-v="' + m.id + '" title="复制模型名">复制</button></span></div>' +
       badge + '</div>' +
       '<div class="tags mono">' + tags + '</div>' + price +
-      det +
-      '<div class="mact">' + act + '<button class="btn" data-act="open-model" data-v="' + m.short + '">' + (open ? '收起' : '详情') + '</button></div>' +
+      '<div class="mact">' + act + '<button class="btn" data-act="open-model" data-v="' + slug + '">详情 →</button></div>' +
       '</div>';
   }
   function modelGrid() {
@@ -542,6 +555,66 @@
     if (!list.length) return '<div class="empty mono" style="min-height:160px">没有匹配「' + esc(S.q || S.vendor) + '」的模型</div>';
     return list.map(modelCard).join('');
   }
+
+  function toolHow(m) {
+    var rows = [];
+    rows.push({ tool: 'Cursor', id: 'cursor', name: m.id, note: m.auto ? '在 Cursor 里把模型名设为 vectoree/auto。' : '在 Cursor 的模型名处填写完整模型名。' });
+    if (m.auto || m.prov === 'anthropic') {
+      rows.push({ tool: 'Claude Code', id: 'claude', name: m.id, note: m.auto ? '在 Claude Code 里把模型名设为 vectoree/auto。' : '在 Claude Code 里使用这条 Anthropic 格式的模型名。' });
+    }
+    if (m.auto || m.prov === 'openai') {
+      rows.push({ tool: 'Codex', id: 'codex', name: m.id, note: m.auto ? '在 Codex 里把模型名设为 vectoree/auto。' : '在 Codex 里使用这条 OpenAI 格式的模型名。' });
+    }
+    return rows.map(function (r) {
+      return '<div class="how">' +
+        '<div class="nl"><span class="nmw">' + logo(r.id) + '<b>' + r.tool + '</b></span>' +
+        '<button class="cbtn" data-act="copy" data-v="' + r.name + '">复制</button></div>' +
+        '<div class="howid mono"><code>' + r.name + '</code></div>' +
+        '<div class="note">' + r.note + '</div></div>';
+    }).join('');
+  }
+  function modelDetailView() {
+    var slug = decodeURIComponent((location.hash || '').replace(/^#\/models\//, ''));
+    var m = catalogBySlug(slug);
+    if (!m) {
+      return '<div class="win uwin">' + title(true) +
+        '<div class="uphead"><button class="btn" data-act="back-models">← 返回模型库</button>' +
+        '<div class="mono ut"><span class="up" style="font-weight:700">模型详情</span><em>未找到该模型</em></div></div>' +
+        '<div class="ubody"><div class="empty mono" style="min-height:200px">没有「' + esc(slug) + '」这个模型。请从模型库重新进入。</div></div>' +
+        '<div class="foot mono up"><span>demo · 假数据</span><span class="foot-links"><a data-act="back-models">▸ 返回模型库</a></span></div></div>';
+    }
+    var use = modelUse(m.short);
+    var tags = m.tags.map(function (t) { return '<i>' + t + '</i>'; }).join('');
+    var act = use === 'all'
+      ? '<button class="btn pri" disabled>当前使用中</button>'
+      : '<button class="btn pri" data-act="use-model" data-v="' + m.short + '">设为当前模型</button>';
+    var badge = use === 'all' ? '<span class="mbad cur">当前使用中</span>' : (use === 'some' ? '<span class="mbad some">部分工具使用中</span>' : '');
+    if (m.auto) badge = '<span class="mbad auto">自动路由</span>' + badge;
+    var specs = m.auto
+      ? [['上下文长度', '由候选决定'], ['最大输出', '由候选决定'], ['输入价', '由实际落到的候选决定'], ['输出价', '由实际落到的候选决定'], ['多模态', '视候选而定']]
+      : [['上下文长度', m.ctx], ['最大输出', m.maxOut], ['输入价', moneyM(m.inP) + ' / 百万 token'], ['输出价', moneyM(m.outP) + ' / 百万 token'], ['多模态', m.mm ? '是' : '否']];
+    var specH = specs.map(function (x) {
+      return '<div class="kpi sk"><div class="lbl mono up">' + x[0] + '</div><div class="kv mono kv2">' + x[1] + '</div></div>';
+    }).join('');
+    return '<div class="win uwin dwin">' + title(true) +
+      '<div class="uphead"><button class="btn" data-act="back-models">← 返回模型库</button>' +
+      '<div class="mono ut"><span class="up" style="font-weight:700">模型详情 · MODEL</span><em>' + m.vendor + (m.auto ? ' · 自动路由' : '') + '</em></div>' +
+      act + '</div>' +
+      '<div class="ubody dbody">' +
+      '<div class="dhero' + (use === 'all' ? ' on' : '') + (m.auto ? ' auto' : '') + '">' +
+      '<div class="dh-top"><span class="vendor mono up">' + m.vendor + '</span>' + badge + '</div>' +
+      '<div class="dtitle mono"><b>' + m.id + '</b><button class="btn" data-act="copy" data-v="' + m.id + '">复制模型名</button></div>' +
+      '<div class="tags mono">' + tags + '</div></div>' +
+      '<div class="dsec"><div class="ph"><span class="mono up" style="font-weight:700">简介</span></div>' +
+      '<p class="dabout">' + esc(m.about || m.blurb) + '</p></div>' +
+      '<div class="dsec"><div class="ph"><span class="mono up" style="font-weight:700">关键参数</span><span class="lbl mono">展示用假数据 · 与模型库 / 用量页量级一致</span></div>' +
+      '<div class="kpis dspecs">' + specH + '</div></div>' +
+      '<div class="dsec"><div class="ph"><span class="mono up" style="font-weight:700">怎么用这个模型</span><span class="lbl mono">只列出适用的工具 · 名称可复制</span></div>' +
+      '<div class="hows">' + toolHow(m) + '</div></div>' +
+      '</div>' +
+      '<div class="foot mono up"><span>demo · 假数据</span><span class="foot-links"><a data-act="back-models">▸ 返回模型库</a><a data-act="back">▸ 主界面</a></span><span>账号 / Key / 席位 / 计费 → 官网</span></div></div>';
+  }
+
   function modelsView() {
     var list = filteredCatalog(), n = list.length;
     var chips = VENDORS.map(function (v) {
@@ -580,7 +653,7 @@
       '<div class="foot mono up"><span>demo · 假数据</span><span>账号 / Key / 席位 / 计费 → 官网</span></div></div>';
   }
   function render() {
-    $('#app').innerHTML = S.screen === 'gate' ? gateView() : S.screen === 'usage' ? usageView() : S.screen === 'models' ? modelsView() : mainView();
+    $('#app').innerHTML = S.screen === 'gate' ? gateView() : S.screen === 'usage' ? usageView() : S.screen === 'models' ? modelsView() : S.screen === 'model' ? modelDetailView() : mainView();
     if (S.screen === 'models') { var mq = $('#mq'); if (mq) { mq.value = S.q || ''; } }
     if (S.screen === 'gate') { var k = $('#key'); if (k) k.focus(); }
   }
@@ -649,7 +722,9 @@
     switch (act) {
       case 'paste': var k = $('#key'); k.value = 'sk-vectoree-demo-7c1e9a3f'; k.focus(); break;
       case 'enter': var kv = ($('#key').value || '').trim(); S.keyTail = kv.length >= 4 ? kv.slice(-4) : 'a3f9';
-        sessionStorage.setItem('vg-in', '1'); sessionStorage.setItem('vg-key', S.keyTail); go('#/app'); break;
+        sessionStorage.setItem('vg-in', '1'); sessionStorage.setItem('vg-key', S.keyTail);
+        var next = sessionStorage.getItem('vg-next') || ''; sessionStorage.removeItem('vg-next');
+        go(next.indexOf('#/models') === 0 || next === '#/usage' || next === '#/app' ? next : '#/app'); break;
       case 'logout': sessionStorage.removeItem('vg-in'); go('#/login'); break;
       case 'menu': var m = el.getAttribute('data-m'); S.menu = S.menu === m ? null : m; render(); e.stopPropagation(); break;
       case 'pick-gw':
@@ -672,7 +747,8 @@
       case 'range': S.range = v; render(); break;
       case 'export': toast('演示：导出 CSV（假数据，未生成文件）'); break;
       case 'vendor': S.vendor = v || ''; S.openM = null; render(); var mq2 = $('#mq'); if (mq2) { mq2.focus(); mq2.setSelectionRange((mq2.value || '').length, (mq2.value || '').length); } break;
-      case 'open-model': S.openM = S.openM === v ? null : v; render(); break;
+      case 'open-model': go('#/models/' + v); break;
+      case 'back-models': go('#/models'); break;
       case 'copy':
         var name = el.getAttribute('data-v') || '';
         function ok() { toast('已复制 ' + name); }
