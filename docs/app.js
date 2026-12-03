@@ -70,13 +70,13 @@
 
   /* ---------- 用量数据集（假，但跨维度自洽：先定「工具×模型」花费，再按渠道拆，其余全是汇总） ---------- */
   var UM = [
-    { id: 'anthropic/claude-sonnet-4.5', prov: 'anthropic', price: 42, avg: 9200, c: '#111111' },
-    { id: 'anthropic/claude-opus-4.5', prov: 'anthropic', price: 185, avg: 11500, c: '#3D3D38' },
-    { id: 'anthropic/claude-haiku-4.5', prov: 'anthropic', price: 11, avg: 3900, c: '#66665E' },
-    { id: 'openai/gpt-5', prov: 'openai', price: 52, avg: 10200, c: '#85857A' },
-    { id: 'openai/gpt-5-mini', prov: 'openai', price: 8.5, avg: 4400, c: '#A8A89C' },
-    { id: 'google/gemini-2.5-pro', prov: 'google', price: 33, avg: 8400, c: '#C6C6B8' },
-    { id: 'deepseek/deepseek-v3.2', prov: 'deepseek', price: 4.8, avg: 6800, c: '#DDDDD1' }
+    { id: 'anthropic/claude-sonnet-4.5', prov: 'anthropic', price: 5.8, avg: 9200, c: '#111111' },
+    { id: 'anthropic/claude-opus-4.5', prov: 'anthropic', price: 12, avg: 11500, c: '#3D3D38' },
+    { id: 'anthropic/claude-haiku-4.5', prov: 'anthropic', price: 1.6, avg: 3900, c: '#66665E' },
+    { id: 'openai/gpt-5', prov: 'openai', price: 5.6, avg: 10200, c: '#85857A' },
+    { id: 'openai/gpt-5-mini', prov: 'openai', price: 1.1, avg: 4400, c: '#A8A89C' },
+    { id: 'google/gemini-2.5-pro', prov: 'google', price: 4.6, avg: 8400, c: '#C6C6B8' },
+    { id: 'deepseek/deepseek-v3.2', prov: 'deepseek', price: 0.65, avg: 6800, c: '#DDDDD1' }
   ];
   var NODE_SHARE = { // hk / sg / us
     anthropic: [60, 25, 15], openai: [45, 20, 35], google: [55, 30, 15], deepseek: [70, 30, 0]
@@ -86,24 +86,24 @@
     { id: 'sg-1', url: 'sg.gateway.vectoree.net/v1', ok: 99.87 },
     { id: 'us-1', url: 'us.gateway.vectoree.net/v1', ok: 99.71 }
   ];
-  var UL = { today: 5000, week: 35000, month: 150000 }; // 额度（分）
+  var UL = { today: 2000, week: 14000, month: 60000 }; // 额度（美分）：$20 / 天 · $140 / 周 · $600 / 月
   var URANGE = { today: '今日', week: '近 7 天', month: '近 30 天' };
-  // 花费矩阵（元）：工具 → 模型 → 金额
+  // 花费矩阵（美元）：工具 → 模型 → 金额
   var MX = {
     today: {
-      cursor: { 'anthropic/claude-sonnet-4.5': 3.40, 'anthropic/claude-opus-4.5': 1.50, 'google/gemini-2.5-pro': 1.00, 'deepseek/deepseek-v3.2': 0.60, 'anthropic/claude-haiku-4.5': 0.60 },
-      claude: { 'anthropic/claude-sonnet-4.5': 3.10, 'anthropic/claude-opus-4.5': 1.70, 'anthropic/claude-haiku-4.5': 0.50 },
-      codex: { 'openai/gpt-5': 0.80, 'openai/gpt-5-mini': 0.40 }
+      cursor: { 'anthropic/claude-sonnet-4.5': 1.36, 'anthropic/claude-opus-4.5': 0.60, 'google/gemini-2.5-pro': 0.40, 'deepseek/deepseek-v3.2': 0.24, 'anthropic/claude-haiku-4.5': 0.24 },
+      claude: { 'anthropic/claude-sonnet-4.5': 1.24, 'anthropic/claude-opus-4.5': 0.68, 'anthropic/claude-haiku-4.5': 0.20 },
+      codex: { 'openai/gpt-5': 0.32, 'openai/gpt-5-mini': 0.16 }
     },
     week: {
-      cursor: { 'anthropic/claude-sonnet-4.5': 21.30, 'anthropic/claude-opus-4.5': 8.90, 'google/gemini-2.5-pro': 6.20, 'deepseek/deepseek-v3.2': 3.10, 'anthropic/claude-haiku-4.5': 2.80 },
-      claude: { 'anthropic/claude-sonnet-4.5': 17.60, 'anthropic/claude-opus-4.5': 9.40, 'anthropic/claude-haiku-4.5': 2.50 },
-      codex: { 'openai/gpt-5': 6.80, 'openai/gpt-5-mini': 1.90 }
+      cursor: { 'anthropic/claude-sonnet-4.5': 8.52, 'anthropic/claude-opus-4.5': 3.56, 'google/gemini-2.5-pro': 2.48, 'deepseek/deepseek-v3.2': 1.24, 'anthropic/claude-haiku-4.5': 1.12 },
+      claude: { 'anthropic/claude-sonnet-4.5': 7.04, 'anthropic/claude-opus-4.5': 3.76, 'anthropic/claude-haiku-4.5': 1.00 },
+      codex: { 'openai/gpt-5': 2.72, 'openai/gpt-5-mini': 0.76 }
     },
     month: {
-      cursor: { 'anthropic/claude-sonnet-4.5': 92.40, 'anthropic/claude-opus-4.5': 38.10, 'google/gemini-2.5-pro': 27.50, 'deepseek/deepseek-v3.2': 14.20, 'anthropic/claude-haiku-4.5': 11.80 },
-      claude: { 'anthropic/claude-sonnet-4.5': 71.20, 'anthropic/claude-opus-4.5': 43.60, 'anthropic/claude-haiku-4.5': 10.40 },
-      codex: { 'openai/gpt-5': 31.50, 'openai/gpt-5-mini': 8.30 }
+      cursor: { 'anthropic/claude-sonnet-4.5': 36.96, 'anthropic/claude-opus-4.5': 15.24, 'google/gemini-2.5-pro': 11.00, 'deepseek/deepseek-v3.2': 5.68, 'anthropic/claude-haiku-4.5': 4.72 },
+      claude: { 'anthropic/claude-sonnet-4.5': 28.48, 'anthropic/claude-opus-4.5': 17.44, 'anthropic/claude-haiku-4.5': 4.16 },
+      codex: { 'openai/gpt-5': 12.60, 'openai/gpt-5-mini': 3.32 }
     }
   };
   function modelOf(id) { return UM.filter(function (m) { return m.id === id; })[0]; }
@@ -134,7 +134,7 @@
     });
     return out;
   }
-  function yuan(c) { return '¥' + (c / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function yuan(c) { return '$' + (c / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
   function fmtTok(n) { return n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n); }
   function fmtNum(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
   function pctOf(a, b) { return b ? a / b * 100 : 0; }
@@ -360,9 +360,9 @@
     var head = function (t) { return '<div class="ph"><span class="mono up" style="font-weight:700">' + t + '</span><span class="rng mono">' + ['today', 'week', 'month'].map(function (k) { return '<button data-act="range" data-v="' + k + '" class="' + (R === k ? 'on' : '') + '">' + { today: '今日', week: '7天', month: '30天' }[k] + '</button>'; }).join('') + '</span></div>'; };
     if (!on.length && R === 'today') return '<div class="panel" id="p-usage"><div class="ph"><span class="mono up" style="font-weight:700">今日用量</span></div><div class="empty mono">接入后显示</div></div>';
     var A = agg(R), T = A.total, lim = UL[R], pct = Math.min(100, pctOf(T.cents, lim));
-    var ticks = { today: [0, 10, 20, 30, 40, '¥50'], week: [0, 70, 140, 210, 280, '¥350'], month: [0, 300, 600, 900, 1200, '¥1500'] }[R];
+    var ticks = { today: [0, 4, 8, 12, 16, '$20'], week: [0, 28, 56, 84, 112, '$140'], month: [0, 120, 240, 360, 480, '$600'] }[R];
     var mini = A.byTool.map(function (t) {
-      return '<div class="minibar mono"><span>' + t.t.name.toUpperCase() + '</span><div class="trk"><i style="width:' + pctOf(t.cents, T.cents).toFixed(1) + '%"></i></div><span>' + (t.cents ? yuan(t.cents) : '¥0') + '</span></div>';
+      return '<div class="minibar mono"><span>' + t.t.name.toUpperCase() + '</span><div class="trk"><i style="width:' + pctOf(t.cents, T.cents).toFixed(1) + '%"></i></div><span>' + (t.cents ? yuan(t.cents) : '$0') + '</span></div>';
     }).join('');
     return '<div class="panel" id="p-usage">' + head(URANGE[R] + '用量') +
       '<div class="inst col"><div class="uhead"><span class="mono" style="font-size:30px;font-weight:600">' + yuan(T.cents) + '</span><span class="lbl mono">/ ' + yuan(lim) + ' · ' + Math.round(pct) + '%</span><a class="more mono" data-act="usage">明细 →</a></div>' +

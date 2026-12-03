@@ -318,3 +318,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .nm .nmw{white-space:nowrap}
 @media (max-width:1180px){.pbtn .pt2{display:none}.card{padding-left:16px;padding-right:16px}}
 @media (max-width:980px){.pbtn .pt2{display:inline}.card{min-height:228px}}
+
+/* 测试连接：低调次要样式（覆盖前面的黄绿/粗边） */
+.pbtn,.pbtn.on,.pbtn.mute{border:1px solid rgba(17,17,17,.28);background:transparent;color:var(--mute);padding:2px 7px;font-size:10.5px;font-weight:400;box-shadow:none;gap:5px}
+.pbtn:hover:not(:disabled),.pbtn.mute:hover:not(:disabled){background:rgba(17,17,17,.06);border-color:rgba(17,17,17,.6);color:var(--ink)}
+.pbtn.on{cursor:default;color:var(--ink);border-color:rgba(17,17,17,.45)}
+.pbtn .spin{width:8px;height:8px;border-width:1.5px;border-color:var(--mute);border-right-color:transparent}
