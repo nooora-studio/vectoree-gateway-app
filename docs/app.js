@@ -46,6 +46,7 @@
   function routeFromHash() {
     var h = location.hash || '';
     if (!loggedIn() || h === '#/login') return 'gate';
+    if (h === '#/usage') return 'usage';
     return 'main';
   }
   function go(h) { if (location.hash === h) { route(); } else { location.hash = h; } }
@@ -58,14 +59,108 @@
     if (S.screen === 'main' && h === '#/speed') {
       var p = $('#p-speed'); if (p) { p.scrollIntoView({ block: 'nearest' }); p.classList.add('flash'); }
     }
-    if (S.screen === 'main' && h === '#/usage') {
-      var u = $('#p-usage'); if (u) { u.scrollIntoView({ block: 'nearest' }); u.classList.add('flash'); }
-    }
+    if (S.screen === 'usage') window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
   var needleV = GW[0].lat;
   var lastTime = '12-03 14:52';
   function nowStr() { var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+
+
+  /* ---------- 用量数据集（假，但跨维度自洽：先定「工具×模型」花费，再按渠道拆，其余全是汇总） ---------- */
+  var UM = [
+    { id: 'anthropic/claude-sonnet-4.5', prov: 'anthropic', price: 42, avg: 9200, c: '#111111' },
+    { id: 'anthropic/claude-opus-4.5', prov: 'anthropic', price: 185, avg: 11500, c: '#3D3D38' },
+    { id: 'anthropic/claude-haiku-4.5', prov: 'anthropic', price: 11, avg: 3900, c: '#66665E' },
+    { id: 'openai/gpt-5', prov: 'openai', price: 52, avg: 10200, c: '#85857A' },
+    { id: 'openai/gpt-5-mini', prov: 'openai', price: 8.5, avg: 4400, c: '#A8A89C' },
+    { id: 'google/gemini-2.5-pro', prov: 'google', price: 33, avg: 8400, c: '#C6C6B8' },
+    { id: 'deepseek/deepseek-v3.2', prov: 'deepseek', price: 4.8, avg: 6800, c: '#DDDDD1' }
+  ];
+  var NODE_SHARE = { // hk / sg / us
+    anthropic: [60, 25, 15], openai: [45, 20, 35], google: [55, 30, 15], deepseek: [70, 30, 0]
+  };
+  var NODE_META = [
+    { id: 'hk-1', url: 'gateway.vectoree.net/v1', ok: 99.94 },
+    { id: 'sg-1', url: 'sg.gateway.vectoree.net/v1', ok: 99.87 },
+    { id: 'us-1', url: 'us.gateway.vectoree.net/v1', ok: 99.71 }
+  ];
+  var UL = { today: 5000, week: 35000, month: 150000 }; // 额度（分）
+  var URANGE = { today: '今日', week: '近 7 天', month: '近 30 天' };
+  // 花费矩阵（元）：工具 → 模型 → 金额
+  var MX = {
+    today: {
+      cursor: { 'anthropic/claude-sonnet-4.5': 3.40, 'anthropic/claude-opus-4.5': 1.50, 'google/gemini-2.5-pro': 1.00, 'deepseek/deepseek-v3.2': 0.60, 'anthropic/claude-haiku-4.5': 0.60 },
+      claude: { 'anthropic/claude-sonnet-4.5': 3.10, 'anthropic/claude-opus-4.5': 1.70, 'anthropic/claude-haiku-4.5': 0.50 },
+      codex: { 'openai/gpt-5': 0.80, 'openai/gpt-5-mini': 0.40 }
+    },
+    week: {
+      cursor: { 'anthropic/claude-sonnet-4.5': 21.30, 'anthropic/claude-opus-4.5': 8.90, 'google/gemini-2.5-pro': 6.20, 'deepseek/deepseek-v3.2': 3.10, 'anthropic/claude-haiku-4.5': 2.80 },
+      claude: { 'anthropic/claude-sonnet-4.5': 17.60, 'anthropic/claude-opus-4.5': 9.40, 'anthropic/claude-haiku-4.5': 2.50 },
+      codex: { 'openai/gpt-5': 6.80, 'openai/gpt-5-mini': 1.90 }
+    },
+    month: {
+      cursor: { 'anthropic/claude-sonnet-4.5': 92.40, 'anthropic/claude-opus-4.5': 38.10, 'google/gemini-2.5-pro': 27.50, 'deepseek/deepseek-v3.2': 14.20, 'anthropic/claude-haiku-4.5': 11.80 },
+      claude: { 'anthropic/claude-sonnet-4.5': 71.20, 'anthropic/claude-opus-4.5': 43.60, 'anthropic/claude-haiku-4.5': 10.40 },
+      codex: { 'openai/gpt-5': 31.50, 'openai/gpt-5-mini': 8.30 }
+    }
+  };
+  function modelOf(id) { return UM.filter(function (m) { return m.id === id; })[0]; }
+  // 汇总：返回 {cells[], total{cents,tok,req}, byModel{}, byNode[], byTool{}}
+  function agg(range) {
+    var cells = [], mx = MX[range];
+    TOOLS.forEach(function (t) {
+      if (range === 'today' && !S.tools[t.id].on) return; // 今日：只算当前已接入的工具
+      Object.keys(mx[t.id]).forEach(function (mid) {
+        var cents = Math.round(mx[t.id][mid] * 100), m = modelOf(mid), sh = NODE_SHARE[m.prov];
+        var sg = Math.round(cents * sh[1] / 100), us = Math.round(cents * sh[2] / 100), hk = cents - sg - us;
+        [hk, sg, us].forEach(function (c, ni) {
+          if (!c) return;
+          var tok = Math.round(c / 100 / m.price * 1e6), req = Math.max(1, Math.round(tok / m.avg));
+          cells.push({ tool: t.id, model: mid, node: ni, cents: c, tok: tok, req: req });
+        });
+      });
+    });
+    function sum(list) { return list.reduce(function (a, c) { a.cents += c.cents; a.tok += c.tok; a.req += c.req; return a; }, { cents: 0, tok: 0, req: 0 }); }
+    var out = { cells: cells, total: sum(cells), byModel: [], byNode: [], byTool: [] };
+    UM.forEach(function (m) { var a = sum(cells.filter(function (c) { return c.model === m.id; })); if (a.cents) { a.id = m.id; a.m = m; out.byModel.push(a); } });
+    out.byModel.sort(function (a, b) { return b.cents - a.cents; });
+    NODE_META.forEach(function (n, i) { var a = sum(cells.filter(function (c) { return c.node === i; })); a.id = n.id; a.meta = n; a.lat = GW[i].lat; out.byNode.push(a); });
+    TOOLS.forEach(function (t) {
+      var cs = cells.filter(function (c) { return c.tool === t.id; }), a = sum(cs); a.id = t.id; a.t = t;
+      a.models = UM.map(function (m) { return { m: m, cents: sum(cs.filter(function (c) { return c.model === m.id; })).cents }; }).filter(function (x) { return x.cents; });
+      out.byTool.push(a);
+    });
+    return out;
+  }
+  function yuan(c) { return '¥' + (c / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function fmtTok(n) { return n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n); }
+  function fmtNum(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function pctOf(a, b) { return b ? a / b * 100 : 0; }
+  // 趋势：按总花费分摊到各柱（确定性伪随机，合计与总花费一致）
+  function trend(range, totalCents) {
+    var now = new Date(), n, labels = [], active;
+    if (range === 'today') { n = 24; active = now.getHours() + 1; }
+    else { n = range === 'week' ? 7 : 30; active = n; }
+    for (var i = 0; i < n; i++) {
+      if (range === 'today') labels.push((i < 10 ? '0' : '') + i);
+      else { var d = new Date(now.getTime() - (n - 1 - i) * 864e5); labels.push((d.getMonth() + 1) + '/' + d.getDate()); }
+    }
+    var seed = range === 'today' ? 7 : range === 'week' ? 13 : 29, w = [], tw = 0, k;
+    for (k = 0; k < active; k++) {
+      seed = (seed * 9301 + 49297) % 233280; var r = seed / 233280, base = 0.45 + r;
+      if (range === 'today') { var h = k; base *= (h < 7 ? 0.15 : (h >= 9 && h <= 11) || (h >= 14 && h <= 17) ? 1.5 : 0.9); }
+      else if (range === 'week' || range === 'month') { var dow = new Date(now.getTime() - (n - 1 - k) * 864e5).getDay(); if (dow === 0 || dow === 6) base *= 0.35; }
+      w.push(base); tw += base;
+    }
+    var vals = [], used = 0;
+    for (k = 0; k < n; k++) {
+      if (k >= active) { vals.push(0); continue; }
+      var v = k === active - 1 ? totalCents - used : Math.round(totalCents * w[k] / tw);
+      vals.push(v); used += v;
+    }
+    return { vals: vals, labels: labels, active: active };
+  }
 
   /* ---------- 小工具 ---------- */
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -185,7 +280,7 @@
     return on.every(function (t) { return S.tools[t.id].model === m; }) ? m : '混合 · ' + on.length + ' 个工具';
   }
   function title(acct) {
-    return '<div class="title mono"><div class="wm up"><i></i>VECTOREE GATEWAY <span>v0.1</span></div><div class="acct">' +
+    return '<div class="title mono"><div class="wm up" data-act="home" style="cursor:pointer"><svg class="vee" width="26" height="28" viewBox="36 10 168 184" aria-label="Vectoree Vee" role="img"><rect x="72" y="82" width="120" height="108" fill="#101010"/><rect x="40" y="112" width="20" height="40" fill="#101010"/><rect x="180" y="112" width="20" height="40" fill="#101010"/><rect x="114" y="40" width="12" height="32" fill="#101010"/><rect x="106" y="16" width="28" height="24" fill="#D8FF00" stroke="#101010" stroke-width="6"/><rect x="60" y="70" width="120" height="108" fill="#D8FF00" stroke="#101010" stroke-width="8"/><rect x="88" y="106" width="20" height="30" fill="#101010"/><rect x="132" y="106" width="20" height="30" fill="#101010"/><rect x="108" y="152" width="24" height="8" fill="#101010"/></svg><b style="font-weight:700">VECTOREE GATEWAY</b> <span>v0.1</span></div><div class="acct">' +
       (acct ? '<span>KEY <b>sk-…' + esc(S.keyTail) + '</b></span><span>员工 · 组织钱包</span><u data-act="logout" style="cursor:pointer">退出</u>' : '') + '</div></div>';
   }
   function statusStrip() {
@@ -251,21 +346,83 @@
       '<div class="rows" id="rows" style="gap:' + (rows.length > 3 ? 6 : 9) + 'px">' + rowsHTML() + '</div></div></div>';
   }
   function usagePanel() {
-    var on = onList();
-    if (!on.length) return '<div class="panel" id="p-usage"><div class="ph"><span class="mono up" style="font-weight:700">今日用量</span></div><div class="empty mono">接入后显示</div></div>';
-    var week = S.range === 'week', k = week ? WEEK_K : 1, lim = week ? LIMIT_WEEK : LIMIT_DAY;
-    var total = on.reduce(function (a, t) { return a + USE[t.id]; }, 0) * k, pct = Math.min(100, total / lim * 100);
-    var ticks = week ? [0, 70, 140, 210, 280, '¥350'] : [0, 10, 20, 30, 40, '¥50'];
-    var mini = TOOLS.map(function (t) {
-      var v = S.tools[t.id].on ? USE[t.id] * k : 0;
-      return '<div class="minibar mono"><span>' + t.name.toUpperCase() + '</span><div class="trk"><i style="width:' + (total ? v / total * 100 : 0) + '%"></i></div><span>¥' + (v ? v.toFixed(1) : '0') + '</span></div>';
+    var on = onList(), R = S.range === 'week' || S.range === 'month' ? S.range : 'today';
+    var head = function (t) { return '<div class="ph"><span class="mono up" style="font-weight:700">' + t + '</span><span class="rng mono">' + ['today', 'week', 'month'].map(function (k) { return '<button data-act="range" data-v="' + k + '" class="' + (R === k ? 'on' : '') + '">' + { today: '今日', week: '7天', month: '30天' }[k] + '</button>'; }).join('') + '</span></div>'; };
+    if (!on.length && R === 'today') return '<div class="panel" id="p-usage"><div class="ph"><span class="mono up" style="font-weight:700">今日用量</span></div><div class="empty mono">接入后显示</div></div>';
+    var A = agg(R), T = A.total, lim = UL[R], pct = Math.min(100, pctOf(T.cents, lim));
+    var ticks = { today: [0, 10, 20, 30, 40, '¥50'], week: [0, 70, 140, 210, 280, '¥350'], month: [0, 300, 600, 900, 1200, '¥1500'] }[R];
+    var mini = A.byTool.map(function (t) {
+      return '<div class="minibar mono"><span>' + t.t.name.toUpperCase() + '</span><div class="trk"><i style="width:' + pctOf(t.cents, T.cents).toFixed(1) + '%"></i></div><span>' + (t.cents ? yuan(t.cents) : '¥0') + '</span></div>';
     }).join('');
-    return '<div class="panel" id="p-usage"><div class="ph"><span class="mono up" style="font-weight:700">' + (week ? '近 7 天用量' : '今日用量') + '</span>' +
-      '<span class="rng mono"><button data-act="range" data-v="today" class="' + (week ? '' : 'on') + '">今日</button><button data-act="range" data-v="week" class="' + (week ? 'on' : '') + '">7天</button></span></div>' +
-      '<div class="inst col"><div class="uhead"><span class="mono" style="font-size:30px;font-weight:600">¥' + total.toFixed(2) + '</span><span class="lbl mono">/ ¥' + lim + '.00 · ' + Math.round(pct) + '%</span></div>' +
+    return '<div class="panel" id="p-usage">' + head(URANGE[R] + '用量') +
+      '<div class="inst col"><div class="uhead"><span class="mono" style="font-size:30px;font-weight:600">' + yuan(T.cents) + '</span><span class="lbl mono">/ ' + yuan(lim) + ' · ' + Math.round(pct) + '%</span><a class="more mono" data-act="usage">明细 →</a></div>' +
       '<div><div class="seg2"><i style="width:' + pct.toFixed(1) + '%"></i></div><div class="uruler mono" style="margin-top:3px">' + ticks.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div></div>' +
       '<div class="rows" style="gap:8px">' + mini + '</div></div></div>';
   }
+
+  /* ---------- 用量页 ---------- */
+  function rngBtns() {
+    return '<span class="rng mono">' + ['today', 'week', 'month'].map(function (k) {
+      return '<button data-act="range" data-v="' + k + '" class="' + (S.range === k ? 'on' : '') + '">' + { today: '今日', week: '7天', month: '30天' }[k] + '</button>';
+    }).join('') + '</span>';
+  }
+  function usageView() {
+    var R = S.range === 'week' || S.range === 'month' ? S.range : 'today', A = agg(R), T = A.total, lim = UL[R];
+    var inTok = T.tok - Math.round(T.tok * 0.18), outTok = Math.round(T.tok * 0.18), pct = Math.min(100, pctOf(T.cents, lim));
+    var avgLat = A.byNode.reduce(function (a, n) { return a + n.lat * n.req; }, 0) / (T.req || 1);
+    var kpis = '<div class="kpis">' +
+      '<div class="kpi"><div class="lbl mono up">总花费</div><div class="kv mono">' + yuan(T.cents) + '</div><div class="ks mono">' + URANGE[R] + ' · 组织钱包扣费</div></div>' +
+      '<div class="kpi"><div class="lbl mono up">Token</div><div class="kv mono">' + fmtTok(T.tok) + '</div><div class="ks mono">输入 ' + fmtTok(inTok) + ' · 输出 ' + fmtTok(outTok) + '</div></div>' +
+      '<div class="kpi"><div class="lbl mono up">请求数</div><div class="kv mono">' + fmtNum(T.req) + '</div><div class="ks mono">平均 ' + fmtTok(Math.round(T.tok / (T.req || 1))) + ' tok / 次 · 均延迟 ' + Math.round(avgLat) + 'ms</div></div>' +
+      '<div class="kpi"><div class="lbl mono up">额度占用</div><div class="kv mono">' + Math.round(pct) + '<small>%</small></div><div class="seg2" style="margin:6px 0 4px"><i style="width:' + pct.toFixed(1) + '%"></i></div><div class="ks mono">' + yuan(T.cents) + ' / ' + yuan(lim) + (R === 'today' ? ' 日额度' : R === 'week' ? ' 周额度' : ' 月额度') + '</div></div>' +
+      '</div>';
+    // 趋势
+    var tr = trend(R, T.cents), mx = Math.max.apply(null, tr.vals) || 1;
+    var bars = tr.vals.map(function (v, i) {
+      var cur = i === tr.active - 1 && R !== 'today' ? false : (R === 'today' && i === tr.active - 1);
+      var peak = v === mx && v > 0;
+      return '<div class="bar' + (peak ? ' pk' : '') + (i >= tr.active ? ' fut' : '') + '" title="' + tr.labels[i] + (R === 'today' ? ':00' : '') + ' · ' + yuan(v) + '"><i style="height:' + (v / mx * 100).toFixed(1) + '%"></i></div>';
+    }).join('');
+    var step = R === 'today' ? 3 : R === 'week' ? 1 : 5, lab = tr.labels.map(function (l, i) { return '<span>' + (i % step === 0 ? l : '') + '</span>'; }).join('');
+    var trendP = '<div class="panel"><div class="ph"><span class="mono up" style="font-weight:700">花费趋势</span><span class="lbl mono">' + (R === 'today' ? '按小时' : '按天') + ' · 峰值 ' + yuan(mx) + '</span></div>' +
+      '<div class="trend"><div class="bars">' + bars + '</div><div class="blabs mono">' + lab + '</div></div></div>';
+    // 按模型
+    var topC = A.byModel[0] ? A.byModel[0].cents : 1;
+    var mrows = A.byModel.map(function (m, i) {
+      var parts = m.id.split('/');
+      return '<div class="trow mono mrow"><span class="nm2"><i class="sw" style="background:' + m.m.c + '"></i><em>' + parts[0] + '/</em><b>' + parts[1] + '</b></span><span class="r">' + fmtNum(m.req) + '</span><span class="r">' + fmtTok(m.tok - Math.round(m.tok * 0.18)) + '</span><span class="r">' + fmtTok(Math.round(m.tok * 0.18)) + '</span><span class="r b">' + yuan(m.cents) + '</span>' +
+        '<span class="bw"><span class="trk"><i' + (i === 0 ? ' class="acid"' : '') + ' style="width:' + (m.cents / topC * 100).toFixed(1) + '%"></i></span><u>' + pctOf(m.cents, T.cents).toFixed(1) + '%</u></span></div>';
+    }).join('');
+    var modelP = '<div class="panel"><div class="ph"><span class="mono up" style="font-weight:700">按模型</span><span class="lbl mono">' + A.byModel.length + ' 个模型 · 按花费降序</span></div>' +
+      '<div class="utable"><div class="trow mono th"><span>模型</span><span class="r">请求</span><span class="r">输入 tok</span><span class="r">输出 tok</span><span class="r">花费</span><span>占比</span></div>' + mrows +
+      '<div class="trow mono tf"><span>合计</span><span class="r">' + fmtNum(T.req) + '</span><span class="r">' + fmtTok(inTok) + '</span><span class="r">' + fmtTok(outTok) + '</span><span class="r b">' + yuan(T.cents) + '</span><span class="bw"><u>100%</u></span></div></div></div>';
+    // 按渠道
+    var topN = Math.max.apply(null, A.byNode.map(function (n) { return n.cents; })) || 1;
+    var nrows = A.byNode.map(function (n) {
+      var share = pctOf(n.cents, T.cents);
+      return '<div class="nrow"><div class="nl"><span class="mono"><i class="led"></i><b>' + n.id + '</b> <em>' + n.meta.url + '</em></span><span class="mono b">' + yuan(n.cents) + '</span></div>' +
+        '<div class="bw"><span class="trk"><i' + (n.cents === topN ? ' class="acid"' : '') + ' style="width:' + (n.cents / topN * 100).toFixed(1) + '%"></i></span><u class="mono">' + share.toFixed(1) + '%</u></div>' +
+        '<div class="ns mono"><span>请求 ' + fmtNum(n.req) + '</span><span>' + fmtTok(n.tok) + ' tok</span><span>延迟 ' + n.lat + 'ms</span><span>成功率 ' + n.meta.ok.toFixed(2) + '%</span></div></div>';
+    }).join('');
+    var nodeP = '<div class="panel"><div class="ph"><span class="mono up" style="font-weight:700">按渠道 / 网关节点</span><span class="lbl mono">3 个节点</span></div><div class="ulist">' + nrows + '</div></div>';
+    // 按工具
+    var toolRows = A.byTool.map(function (t) {
+      var share = pctOf(t.cents, T.cents);
+      var seg = t.models.map(function (x) { return '<i title="' + x.m.id + ' ' + yuan(x.cents) + '" style="width:' + (x.cents / (t.cents || 1) * 100).toFixed(2) + '%;background:' + x.m.c + '"></i>'; }).join('');
+      var off = !t.cents;
+      return '<div class="nrow' + (off ? ' off' : '') + '"><div class="nl"><span class="nmw">' + logo(t.id) + '<b style="font-size:14px">' + t.t.name + '</b></span><span class="mono b">' + (off ? '—' : yuan(t.cents)) + '</span></div>' +
+        (off ? '<div class="ns mono"><span>' + (R === 'today' ? '今日未接入 · 无调用' : '无调用') + '</span></div>' :
+          '<div class="bw"><span class="stk">' + seg + '</span><u class="mono">' + share.toFixed(1) + '%</u></div>' +
+          '<div class="ns mono"><span>请求 ' + fmtNum(t.req) + '</span><span>' + fmtTok(t.tok) + ' tok</span><span>' + t.models.length + ' 个模型</span></div>') + '</div>';
+    }).join('');
+    var legend = A.byModel.map(function (m) { return '<span><i class="sw" style="background:' + m.m.c + '"></i>' + m.id.split('/')[1] + '</span>'; }).join('');
+    var toolP = '<div class="panel"><div class="ph"><span class="mono up" style="font-weight:700">按工具</span><span class="lbl mono">条内为模型构成</span></div><div class="ulist">' + toolRows + '</div><div class="legend mono wraplg">' + legend + '</div></div>';
+    return '<div class="win uwin">' + title(true) +
+      '<div class="uphead"><button class="btn" data-act="back">← 返回主界面</button><div class="mono ut"><span class="up" style="font-weight:700">用量 · USAGE</span><em>' + URANGE[R] + ' · 网关账单（假数据）</em></div>' + rngBtns() + '<button class="btn" data-act="export">导出 CSV</button></div>' +
+      '<div class="ubody">' + kpis + trendP + modelP + '<div class="u2">' + nodeP + toolP + '</div></div>' +
+      '<div class="foot mono up"><span>demo · 假数据 · 数据按「工具×模型」生成，各维度合计一致</span><span class="foot-links"><a data-act="back">▸ 返回主界面</a></span><span>账单 / 充值 → 官网</span></div></div>';
+  }
+
   function mainView() {
     var none = onList().length === 0;
     return '<div class="win">' + title(true) + statusStrip() +
@@ -290,7 +447,7 @@
       '<div class="foot mono up"><span>demo · 假数据</span><span>账号 / Key / 席位 / 计费 → 官网</span></div></div>';
   }
   function render() {
-    $('#app').innerHTML = S.screen === 'gate' ? gateView() : mainView();
+    $('#app').innerHTML = S.screen === 'gate' ? gateView() : S.screen === 'usage' ? usageView() : mainView();
     if (S.screen === 'gate') { var k = $('#key'); if (k) k.focus(); }
   }
 
@@ -351,11 +508,11 @@
       case 'toggle': writeTool(t, !S.tools[t].on); render(); setNeedle(curLat()); break;
       case 'connect': writeTool(t, true); render(); setNeedle(curLat()); break;
       case 'speed': if (location.hash !== '#/speed') history.pushState(null, '', '#/speed'); runSpeed(); break;
-      case 'usage':
-        if (location.hash !== '#/usage') history.pushState(null, '', '#/usage');
-        var up = $('#p-usage'); if (up) { up.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); up.classList.remove('flash'); void up.offsetWidth; up.classList.add('flash'); }
-        break;
+      case 'usage': go('#/usage'); break;
+      case 'back': go('#/app'); break;
+      case 'home': if (loggedIn()) go('#/app'); break;
       case 'range': S.range = v; render(); break;
+      case 'export': toast('演示：导出 CSV（假数据，未生成文件）'); break;
       case 'fastest':
         var bi = GW.map(function (g) { return g.id; }).indexOf(S.speed.best);
         if (bi === S.gw) toast('当前已经是最快网关 ' + S.speed.best); else { S.gw = bi; render(); setNeedle(curLat()); toast('已切到最快网关 ' + S.speed.best); }

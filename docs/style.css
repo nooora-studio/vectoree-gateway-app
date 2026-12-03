@@ -223,3 +223,71 @@ button{font:inherit;color:inherit;cursor:pointer}
   .status,.body{margin-left:16px;margin-right:16px}
   .body{padding-left:16px;padding-right:16px}
 }
+
+/* ===== Vee logo in title ===== */
+.wm{gap:10px}
+.wm .vee{display:block;flex:none}
+.title{height:46px}
+.wm b{letter-spacing:.08em}
+.more{margin-left:auto;cursor:pointer;border-bottom:1px solid var(--ink);font-size:11px;align-self:center}
+.more:hover{background:var(--acid)}
+
+/* ===== usage page ===== */
+.uwin{min-height:0}
+.uphead{display:flex;align-items:center;gap:18px;padding:14px 32px;border-bottom:1px solid var(--edge);background:var(--paper2)}
+.uphead .ut{flex:1;display:flex;flex-direction:column;gap:2px;font-size:13px}
+.uphead .ut em{font-style:normal;font-size:10.5px;color:var(--mute);text-transform:none}
+.uphead .rng button{padding:6px 14px;font-size:12px;font-weight:700}
+.ubody{padding:24px 32px 28px;display:flex;flex-direction:column;gap:22px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{background:var(--fill);border:1px solid var(--edge);border-top:3px solid var(--ink);padding:14px 18px 14px;display:flex;flex-direction:column;gap:6px;
+ background-image:radial-gradient(rgba(17,17,17,.08) 1px,transparent 1px);background-size:10px 10px}
+.kv{font-size:30px;font-weight:600;line-height:1.15}
+.kv small{font-size:14px;color:var(--mute);margin-left:2px}
+.ks{font-size:10.5px;color:var(--mute);line-height:1.5}
+.trend{padding:4px 18px 14px}
+.bars{display:flex;align-items:flex-end;gap:3px;height:116px;border-bottom:2px solid var(--ink)}
+.bar{flex:1;height:100%;display:flex;align-items:flex-end;background:repeating-linear-gradient(0deg,rgba(17,17,17,.08) 0 1px,transparent 1px 29px)}
+.bar i{display:block;width:100%;background:var(--ink);min-height:1px}
+.bar.pk i{background:var(--acid);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.bar.fut i{background:transparent}
+.bar:hover i{background:var(--acid)}
+.blabs{display:flex;gap:3px;font-size:9px;color:var(--mute);padding-top:4px}
+.blabs span{flex:1;text-align:left;white-space:nowrap;overflow:visible}
+.utable{padding:0 0 6px}
+.trow{display:grid;grid-template-columns:minmax(0,1.7fr) 70px 86px 86px 92px minmax(0,1.5fr);gap:14px;align-items:center;padding:9px 18px;font-size:12px;border-bottom:1px solid var(--hair)}
+.trow .r{text-align:right}
+.trow .b{font-weight:700}
+.trow.th{font-size:10px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;padding-top:2px;border-bottom:1px solid var(--edge)}
+.trow.tf{font-weight:700;border-bottom:0;border-top:2px solid var(--ink);margin-top:2px}
+.nm2{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap}
+.nm2 em{font-style:normal;color:var(--mute)}
+.nm2 b{font-weight:700}
+.sw{display:inline-block;width:10px;height:10px;border:1.5px solid var(--ink);flex:none}
+.bw{display:flex;align-items:center;gap:10px;min-width:0}
+.bw .trk{flex:1;height:10px}
+.bw u{text-decoration:none;font-size:11px;min-width:46px;text-align:right}
+.mrow .bw .trk:after{display:none}
+.u2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.ulist{padding:0 18px 12px;display:flex;flex-direction:column}
+.nrow{padding:12px 0;border-bottom:1px solid var(--hair);display:flex;flex-direction:column;gap:8px}
+.nrow:last-child{border-bottom:0}
+.nrow .nl{display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.nrow .nl em{font-style:normal;color:var(--mute);font-size:10.5px;margin-left:6px}
+.nrow .nl .led{margin-right:8px}
+.nrow .ns{display:flex;gap:16px;flex-wrap:wrap;font-size:10.5px;color:var(--mute)}
+.nrow.off{opacity:.55}
+.stk{flex:1;height:12px;display:flex;border:1.5px solid var(--ink);background:#fff}
+.stk i{display:block;height:100%;border-right:1px solid var(--paper)}
+.stk i:last-child{border-right:0}
+.wraplg{flex-wrap:wrap;gap:6px 14px;padding:4px 18px 14px;margin:0}
+.wraplg .sw{margin-right:6px;vertical-align:-1px}
+.wraplg span{display:inline-flex;align-items:center}
+@media (max-width:980px){
+  .kpis{grid-template-columns:1fr 1fr}
+  .u2{grid-template-columns:1fr}
+  .trow{grid-template-columns:minmax(0,1.6fr) 56px 70px 70px 76px;gap:8px;padding:9px 12px}
+  .trow .bw{grid-column:1/-1}
+  .uphead{flex-wrap:wrap;padding:12px 16px}
+  .ubody{padding:16px}
+}
