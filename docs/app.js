@@ -24,7 +24,7 @@
   /* ---------- 状态 ---------- */
   function freshState(empty) {
     return {
-      screen: sessionStorage.getItem('vg-in') ? 'main' : 'gate',
+      screen: 'gate',
       keyTail: sessionStorage.getItem('vg-key') || 'a3f9',
       tools: {
         cursor: { on: !empty, model: 'claude-sonnet-4.5' },
@@ -42,7 +42,30 @@
     };
   }
   var S = freshState(location.search.indexOf('empty') >= 0);
+  function loggedIn() { return !!sessionStorage.getItem('vg-in'); }
+  function routeFromHash() {
+    var h = location.hash || '';
+    if (!loggedIn() || h === '#/login') return 'gate';
+    return 'main';
+  }
+  function go(h) { if (location.hash === h) { route(); } else { location.hash = h; } }
+  function route() {
+    var h = location.hash || '';
+    if (!loggedIn() && h && h !== '#/login') { history.replaceState(null, '', '#/login'); h = '#/login'; }
+    if (loggedIn() && (!h || h === '#/login' && false)) { history.replaceState(null, '', '#/app'); h = '#/app'; }
+    if (S.speed.status === 'done' && h !== '#/speed') { S.speed = { status: 'idle', rows: null, best: S.speed.best }; }
+    S.screen = routeFromHash(); S.menu = null; render();
+    if (S.screen === 'main' && h === '#/speed') {
+      var p = $('#p-speed'); if (p) { p.scrollIntoView({ block: 'nearest' }); p.classList.add('flash'); }
+    }
+    if (S.screen === 'main' && h === '#/usage') {
+      var u = $('#p-usage'); if (u) { u.scrollIntoView({ block: 'nearest' }); u.classList.add('flash'); }
+    }
+  }
+  window.addEventListener('hashchange', route);
   var needleV = GW[0].lat;
+  var lastTime = '12-03 14:52';
+  function nowStr() { var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
 
   /* ---------- 小工具 ---------- */
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -223,7 +246,7 @@
     var head;
     if (st === 'running') head = '<span class="mono up" style="font-weight:700">测速中…</span><span class="lbl mono">请稍候</span>';
     else if (st === 'done') head = '<span class="mono up" style="font-weight:700">测速 · 完成</span><button class="btn pri" style="padding:3px 10px;font-size:11px" data-act="fastest">切到最快 ' + S.speed.best + '</button>';
-    else head = '<span class="mono up" style="font-weight:700">上次测速</span><span class="lbl mono">12-03 14:52</span>';
+    else head = '<span class="mono up" style="font-weight:700">上次测速</span><span class="lbl mono">' + lastTime + '</span>';
     return '<div class="panel" id="p-speed"><div class="ph" id="speed-head">' + head + '</div><div class="inst">' + gaugeSVG(rows) +
       '<div class="rows" id="rows" style="gap:' + (rows.length > 3 ? 6 : 9) + 'px">' + rowsHTML() + '</div></div></div>';
   }
@@ -293,7 +316,7 @@
     }
     var best = bestOf(S.speed.rows);
     S.speed.rows.slice(0, 3).forEach(function (r) { GW.forEach(function (g) { if (g.id === r.id) g.lat = r.ms; }); });
-    S.speed.status = 'done'; S.speed.best = best; S.tested = true; S.lastRows = S.speed.rows.slice(0, 3);
+    S.speed.status = 'done'; S.speed.best = best; S.tested = true; S.lastRows = S.speed.rows.slice(0, 3); lastTime = nowStr();
     running = false; render();
     setNeedle(curLat());
     toast('测速完成 · 最快 ' + best + '（假数据）');
@@ -314,8 +337,8 @@
     switch (act) {
       case 'paste': var k = $('#key'); k.value = 'sk-vectoree-demo-7c1e9a3f'; k.focus(); break;
       case 'enter': var kv = ($('#key').value || '').trim(); S.keyTail = kv.length >= 4 ? kv.slice(-4) : 'a3f9';
-        sessionStorage.setItem('vg-in', '1'); sessionStorage.setItem('vg-key', S.keyTail); S.screen = 'main'; render(); break;
-      case 'logout': sessionStorage.removeItem('vg-in'); S.screen = 'gate'; S.menu = null; render(); break;
+        sessionStorage.setItem('vg-in', '1'); sessionStorage.setItem('vg-key', S.keyTail); go('#/app'); break;
+      case 'logout': sessionStorage.removeItem('vg-in'); go('#/login'); break;
       case 'menu': var m = el.getAttribute('data-m'); S.menu = S.menu === m ? null : m; render(); e.stopPropagation(); break;
       case 'pick-gw':
         if (v === 'custom') { S.menu = null; render(); toast('演示：自定义网关地址暂未接入'); break; }
@@ -327,8 +350,9 @@
         S.menu = null; render(); toast((kind === 'all' ? '全部已接入工具' : TOOLS.filter(function (x) { return x.id === kind; })[0].name) + ' 已切换模型 → ' + v); break;
       case 'toggle': writeTool(t, !S.tools[t].on); render(); setNeedle(curLat()); break;
       case 'connect': writeTool(t, true); render(); setNeedle(curLat()); break;
-      case 'speed': runSpeed(); break;
+      case 'speed': if (location.hash !== '#/speed') history.pushState(null, '', '#/speed'); runSpeed(); break;
       case 'usage':
+        if (location.hash !== '#/usage') history.pushState(null, '', '#/usage');
         var up = $('#p-usage'); if (up) { up.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); up.classList.remove('flash'); void up.offsetWidth; up.classList.add('flash'); }
         break;
       case 'range': S.range = v; render(); break;
@@ -336,8 +360,8 @@
         var bi = GW.map(function (g) { return g.id; }).indexOf(S.speed.best);
         if (bi === S.gw) toast('当前已经是最快网关 ' + S.speed.best); else { S.gw = bi; render(); setNeedle(curLat()); toast('已切到最快网关 ' + S.speed.best); }
         break;
-      case 'reset-empty': S = freshState(true); S.screen = 'main'; needleV = curLat(); render(); break;
-      case 'reset': S = freshState(false); S.screen = 'main'; needleV = curLat(); render(); break;
+      case 'reset-empty': S = freshState(true); S.screen = 'main'; history.replaceState(null, '', '#/app'); needleV = curLat(); render(); break;
+      case 'reset': S = freshState(false); S.screen = 'main'; history.replaceState(null, '', '#/app'); needleV = curLat(); render(); break;
     }
   });
   document.addEventListener('keydown', function (e) {
@@ -346,5 +370,5 @@
     if ((e.key === 'Enter' || e.key === ' ') && document.activeElement && document.activeElement.classList.contains('sel') && document.activeElement.getAttribute('data-act')) { e.preventDefault(); document.activeElement.click(); }
   });
 
-  render();
+  route();
 })();
