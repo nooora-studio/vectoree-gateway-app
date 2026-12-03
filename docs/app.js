@@ -18,49 +18,54 @@
   /* 模型库：完整 ID 与用量页前 7 个对齐，再补常见模型；vectoree/auto 置顶 */
   var CATALOG = [
     { id: 'vectoree/auto', short: 'vectoree/auto', prov: 'vectoree', vendor: 'Vectoree', auto: true,
-      tags: ['自动路由'], inP: null, outP: null, ctx: '—',
+      tags: ['自动路由'], inP: null, outP: null, cacheP: null, ctx: '—', ins: null, out: null, reason: null,
       blurb: '自动路由 · 从候选里挑一个。网关在当前可用候选中做路由，具体策略由网关决定。',
-      maxOut: '—', mm: false, about: '不指定具体模型，由网关从当前可用的候选里挑一个。具体落到哪一个由网关决定，这里不承诺策略，也不给出固定价格。' },
+      maxOut: '—', about: '不指定具体模型，由网关从当前可用的候选里挑一个。具体落到哪一个由网关决定，这里不承诺策略，也不给出固定价格。' },
     { id: 'anthropic/claude-sonnet-4.5', short: 'claude-sonnet-4.5', prov: 'anthropic', vendor: 'Anthropic',
-      tags: ['代码', '推理', '长上下文'], inP: 3, outP: 15, ctx: '200K',
+      tags: ['代码', '推理', '长上下文'], inP: 3, outP: 15, cacheP: 0.3, ctx: '200K', ins: ['文本'], out: '文本',
+      reason: [{ label: 'NONE' }, { label: 'MINIMAL' }, { label: 'LOW' }, { label: 'MEDIUM', isDefault: true }, { label: 'HIGH' }],
       blurb: '日常编码与分析的主力，平衡速度与质量。',
-      maxOut: '64K', mm: false, about: '适合日常写代码、改代码、读代码和一般分析。对大多数编程任务够用，速度和效果比较均衡，没有同系列更高档那么贵。' },
+      maxOut: '64K', about: '适合日常写代码、改代码、读代码和一般分析。对大多数编程任务够用，速度和效果比较均衡，没有同系列更高档那么贵。' },
     { id: 'anthropic/claude-opus-4.5', short: 'claude-opus-4.5', prov: 'anthropic', vendor: 'Anthropic',
-      tags: ['推理', '长上下文', '代码'], inP: 8, outP: 30, ctx: '200K',
+      tags: ['推理', '长上下文', '代码'], inP: 8, outP: 30, cacheP: 0.8, ctx: '200K', ins: ['文本'], out: '文本',
+      reason: [{ label: 'NONE' }, { label: 'MINIMAL' }, { label: 'LOW' }, { label: 'MEDIUM' }, { label: 'HIGH', isDefault: true }],
       blurb: '更重的推理与复杂任务，单价更高。',
-      maxOut: '32K', mm: false, about: '更适合需要多步推理、复杂设计或仔细审查的任务。同样能写代码，但单价更高，响应通常也更慢。' },
+      maxOut: '32K', about: '更适合需要多步推理、复杂设计或仔细审查的任务。同样能写代码，但单价更高，响应通常也更慢。' },
     { id: 'anthropic/claude-haiku-4.5', short: 'claude-haiku-4.5', prov: 'anthropic', vendor: 'Anthropic',
-      tags: ['快速', '代码'], inP: 1, outP: 5, ctx: '200K',
+      tags: ['快速', '代码'], inP: 1, outP: 5, cacheP: 0.1, ctx: '200K', ins: ['文本'], out: '文本', reason: null,
       blurb: '低延迟、适合短轮次与补全。',
-      maxOut: '16K', mm: false, about: '适合补全、短问答和需要更快返回的轮次。复杂推理和长任务不如同系列更高档。' },
+      maxOut: '16K', about: '适合补全、短问答和需要更快返回的轮次。复杂推理和长任务不如同系列更高档。' },
     { id: 'openai/gpt-5', short: 'gpt-5', prov: 'openai', vendor: 'OpenAI',
-      tags: ['代码', '推理'], inP: 4, outP: 16, ctx: '256K',
+      tags: ['代码', '推理'], inP: 4, outP: 16, cacheP: 0.4, ctx: '256K', ins: ['文本'], out: '文本',
+      reason: [{ label: 'MINIMAL' }, { label: 'LOW' }, { label: 'MEDIUM', isDefault: true }, { label: 'HIGH' }, { label: 'XHIGH' }],
       blurb: '通用对话与编码。',
-      maxOut: '32K', mm: false, about: '通用对话、写作和编程都可以。在网关里作为 OpenAI 的主力档使用。' },
+      maxOut: '32K', about: '通用对话、写作和编程都可以。在网关里作为 OpenAI 的主力档使用。' },
     { id: 'openai/gpt-5-mini', short: 'gpt-5-mini', prov: 'openai', vendor: 'OpenAI',
-      tags: ['快速'], inP: 0.8, outP: 3.2, ctx: '128K',
+      tags: ['快速'], inP: 0.8, outP: 3.2, cacheP: 0.08, ctx: '128K', ins: ['文本'], out: '文本', reason: null,
       blurb: '更轻量的 GPT-5 档，适合高频短请求。',
-      maxOut: '16K', mm: false, about: '更轻、单价更低的一档，适合高频短请求。重推理或很长的上下文，建议用更高档。' },
+      maxOut: '16K', about: '更轻、单价更低的一档，适合高频短请求。重推理或很长的上下文，建议用更高档。' },
     { id: 'google/gemini-2.5-pro', short: 'gemini-2.5-pro', prov: 'google', vendor: 'Google',
-      tags: ['多模态', '长上下文', '推理'], inP: 2.5, outP: 15, ctx: '1M',
+      tags: ['多模态', '长上下文', '推理'], inP: 2.5, outP: 15, cacheP: 0.25, ctx: '1M', ins: ['文本', '图像'], out: '文本',
+      reason: [{ label: 'NONE' }, { label: 'LOW' }, { label: 'MEDIUM', isDefault: true }, { label: 'HIGH' }],
       blurb: '长上下文与多模态理解。',
-      maxOut: '64K', mm: true, about: '上下文窗口大，能处理很长的材料，也支持图像等输入。适合需要读大量上下文或带图的任务。' },
+      maxOut: '64K', about: '上下文窗口大，能处理很长的材料，也支持图像等输入。适合需要读大量上下文或带图的任务。' },
     { id: 'google/gemini-2.5-flash', short: 'gemini-2.5-flash', prov: 'google', vendor: 'Google',
-      tags: ['快速', '多模态', '长上下文'], inP: 0.3, outP: 2.5, ctx: '1M',
+      tags: ['快速', '多模态', '长上下文'], inP: 0.3, outP: 2.5, cacheP: 0.03, ctx: '1M', ins: ['文本', '图像'], out: '文本', reason: null,
       blurb: '同系列的快速档。',
-      maxOut: '64K', mm: true, about: '同系列的快速档，同样支持长上下文和多模态。效果通常不及 Pro，更看重返回速度和单价。' },
+      maxOut: '64K', about: '同系列的快速档，同样支持长上下文和多模态。效果通常不及 Pro，更看重返回速度和单价。' },
     { id: 'deepseek/deepseek-v3.2', short: 'deepseek-v3.2', prov: 'deepseek', vendor: 'DeepSeek',
-      tags: ['代码', '快速'], inP: 0.28, outP: 1.2, ctx: '128K',
+      tags: ['代码', '快速'], inP: 0.28, outP: 1.2, cacheP: 0.028, ctx: '128K', ins: ['文本'], out: '文本', reason: null,
       blurb: '编码与通用任务，单价较低。',
-      maxOut: '8K', mm: false, about: '主要用于代码和一般文本，单价较低。不作为多模态模型使用。' },
+      maxOut: '8K', about: '主要用于代码和一般文本，单价较低。不作为多模态模型使用。' },
     { id: 'deepseek/deepseek-r1', short: 'deepseek-r1', prov: 'deepseek', vendor: 'DeepSeek',
-      tags: ['推理'], inP: 0.55, outP: 2.2, ctx: '128K',
+      tags: ['推理'], inP: 0.55, outP: 2.2, cacheP: 0.055, ctx: '128K', ins: ['文本'], out: '文本',
+      reason: [{ label: 'LOW' }, { label: 'MEDIUM' }, { label: 'HIGH', isDefault: true }],
       blurb: '偏推理的 DeepSeek 档。',
-      maxOut: '32K', mm: false, about: '偏推理，适合需要逐步分析的问题。响应可能更长，不强调多模态。' },
+      maxOut: '32K', about: '偏推理，适合需要逐步分析的问题。响应可能更长，不强调多模态。' },
     { id: 'moonshot/kimi-k2', short: 'kimi-k2', prov: 'moonshot', vendor: 'Moonshot',
-      tags: ['长上下文', '代码'], inP: 0.6, outP: 2.5, ctx: '256K',
+      tags: ['长上下文', '代码'], inP: 0.6, outP: 2.5, cacheP: 0.06, ctx: '256K', ins: ['文本'], out: '文本', reason: null,
       blurb: '长上下文编码与阅读。',
-      maxOut: '16K', mm: false, about: '适合较长文档的阅读和编码。按文本模型使用，上下文窗口较大。' },
+      maxOut: '16K', about: '适合较长文档的阅读和编码。按文本模型使用，上下文窗口较大。' },
   ];
   var VENDORS = [
     { id: '', name: '全部' },
@@ -532,6 +537,132 @@
 
   /* ---------- 模型库页 ---------- */
   function moneyM(n) { return n == null ? '—' : '$' + (Number(n).toFixed(n < 1 && n > 0 ? 2 : (n % 1 ? 2 : 0))); }
+  function moneyCache(n) {
+    if (n == null) return '—';
+    var need3 = n > 0 && n < 0.1 && Math.round(n * 100) !== n * 100;
+    return '$' + Number(n).toFixed(need3 ? 3 : 2);
+  }
+  function modalityText(m) {
+    if (!m || m.auto) return '视候选而定';
+    var ins = (m.ins && m.ins.length) ? m.ins : ['文本'];
+    return ins.join(' + ') + ' → ' + (m.out || '文本');
+  }
+  function modalityFlow(m) {
+    if (m.auto) {
+      return '<div class="mflow"><span class="lbl mono up">模态</span><span class="mflow-note">视候选而定</span></div>';
+    }
+    var ins = (m.ins && m.ins.length) ? m.ins : ['文本'];
+    var inH = ins.map(function (x) { return '<span class="pill">' + esc(x) + '</span>'; }).join('<span class="plus">+</span>');
+    return '<div class="mflow">' +
+      '<span class="lbl mono up">输入</span>' + inH +
+      '<span class="arrow" aria-hidden="true">→</span>' +
+      '<span class="lbl mono up">输出</span>' +
+      '<span class="pill solid">' + esc(m.out || '文本') + '</span></div>';
+  }
+  function reasonDefault(m) {
+    if (!m || !m.reason) return null;
+    var hit = m.reason.filter(function (r) { return r.isDefault; })[0];
+    return hit ? hit.label : null;
+  }
+  function reasonLabel(m) {
+    if (!m || m.auto) return '视候选而定';
+    if (!m.reason || !m.reason.length) return '无';
+    var d = reasonDefault(m);
+    return d ? '有 · 默认 ' + d : '有 · ' + m.reason.length + ' 档';
+  }
+  function relatedModels(m) {
+    if (!m || m.auto) return [];
+    var same = CATALOG.filter(function (x) { return !x.auto && x.id !== m.id && x.prov === m.prov; });
+    var rest = CATALOG.filter(function (x) { return !x.auto && x.id !== m.id && x.prov !== m.prov; });
+    rest.sort(function (a, b) {
+      function score(x) {
+        var n = 0;
+        (m.tags || []).forEach(function (tag) { if (x.tags.indexOf(tag) >= 0) n += 1; });
+        return n;
+      }
+      return score(b) - score(a);
+    });
+    return same.concat(rest).slice(0, 3);
+  }
+  function currentCatalogModel() {
+    var gm = globalModel();
+    if (!gm || String(gm).indexOf('混合') === 0) return null;
+    return catalogOf(gm);
+  }
+  function priceBlock(m) {
+    var body;
+    if (m.auto) {
+      body = '<p class="dabout">价格由实际落到的候选决定</p>';
+    } else {
+      var rows = [['输入', moneyM(m.inP), ''], ['输出', moneyM(m.outP), '']];
+      var h = rows.map(function (r) {
+        return '<div class="pline"><span class="lbl mono up">' + r[0] + '</span><b class="mono">' + r[1] + '</b><em> / 百万 token</em></div>';
+      }).join('');
+      if (m.cacheP != null) {
+        h += '<div class="pline cache"><span class="lbl mono up">缓存</span><b class="mono">' + moneyCache(m.cacheP) + '</b><em> / 百万 token · 约输入价的 10%，展示用</em></div>';
+      }
+      body = '<div class="plines">' + h + '</div>';
+    }
+    var cap = m.auto ? '' : '<span class="lbl mono">美元 · 每百万 token</span>';
+    return '<div class="dsec"><div class="ph"><span class="mono up" style="font-weight:700">价格</span>' + cap + '</div>' + body + '</div>';
+  }
+  function reasonScale(m) {
+    var levels = m.reason;
+    if (!levels || !levels.length) return '';
+    var def = reasonDefault(m);
+    var cells = levels.map(function (l, i) {
+      var last = i === levels.length - 1 && !l.isDefault;
+      var cls = 'rlevel' + (l.isDefault ? ' is-default' : '') + (last ? ' is-max' : '');
+      return '<div class="' + cls + '">' + l.label + (l.isDefault ? '<div>默认</div>' : '') + '</div>';
+    }).join('');
+    return '<div class="dsec"><div class="ph"><span class="mono up" style="font-weight:700">推理档位</span>' +
+      (def ? '<span class="lbl mono">默认 ' + def + '</span>' : '') + '</div>' +
+      '<div class="rwrap"><div class="rscale" style="grid-template-columns:repeat(' + levels.length + ',minmax(72px,1fr))">' + cells + '</div>' +
+      '<div class="rends"><span>更快</span><span>更难</span></div></div></div>';
+  }
+  function compareBlock(m) {
+    var cur = currentCatalogModel();
+    var gm = globalModel();
+    var head = '<div class="ph"><span class="mono up" style="font-weight:700">和当前模型比</span><span class="lbl mono">当前 = 已接入工具正在用的模型</span></div>';
+    var inner;
+    if (!onList().length) {
+      inner = '<p class="dabout">还没有接入的工具，没有当前模型可对比。</p>';
+    } else if (gm && String(gm).indexOf('混合') === 0) {
+      inner = '<p class="dabout">已接入的工具当前不是同一个模型，无法并排对比。</p>';
+    } else if (cur && cur.id === m.id) {
+      inner = '<p class="dabout">这就是当前模型，已在已接入的工具里使用。</p>';
+    } else if (cur) {
+      function row(label, a, b) {
+        return '<div class="crow' + (a !== b ? ' diff' : '') + '"><span class="lbl mono up">' + label + '</span><span class="mono">' + a + '</span><span class="mono">' + b + '</span></div>';
+      }
+      function ctxOf(x) { return x.auto ? '由候选决定' : x.ctx; }
+      function inOf(x) { return x.auto ? '由候选决定' : moneyM(x.inP) + ' / 百万'; }
+      function outOf(x) { return x.auto ? '由候选决定' : moneyM(x.outP) + ' / 百万'; }
+      inner = '<div class="cmp">' +
+        '<div class="crow hd"><span></span><span class="mono">本模型</span><span class="mono">当前 · ' + esc(cur.id) + '</span></div>' +
+        row('上下文', ctxOf(m), ctxOf(cur)) +
+        row('输入价', inOf(m), inOf(cur)) +
+        row('输出价', outOf(m), outOf(cur)) +
+        row('模态', modalityText(m), modalityText(cur)) +
+        row('推理', reasonLabel(m), reasonLabel(cur)) +
+        '</div>';
+    } else {
+      inner = '<p class="dabout">没有当前模型可对比。</p>';
+    }
+    return '<div class="dsec">' + head + inner + '</div>';
+  }
+  function relatedBlock(m) {
+    var list = relatedModels(m);
+    if (!list.length) return '';
+    var cards = list.map(function (x) {
+      return '<button type="button" class="rel" data-act="open-model" data-v="' + modelSlug(x) + '">' +
+        '<span class="vendor mono up">' + esc(x.vendor) + '</span>' +
+        '<b class="mono">' + esc(x.id) + '</b>' +
+        '<span class="lbl">' + esc(modalityText(x)) + (x.reason && x.reason.length ? ' · 有推理' : '') + '</span></button>';
+    }).join('');
+    return '<div class="dsec"><div class="ph"><span class="mono up" style="font-weight:700">相关模型</span><span class="lbl mono">同系列优先</span></div>' +
+      '<div class="rels">' + cards + '</div></div>';
+  }
   function modelCard(m) {
     var use = modelUse(m.short), slug = modelSlug(m);
     var tags = m.tags.map(function (t) { return '<i>' + t + '</i>'; }).join('');
@@ -584,34 +715,58 @@
         '<div class="foot mono up"><span>demo · 假数据</span><span class="foot-links"><a data-act="back-models">▸ 返回模型库</a></span></div></div>';
     }
     var use = modelUse(m.short);
-    var tags = m.tags.map(function (t) { return '<i>' + t + '</i>'; }).join('');
+    var tags = m.tags.map(function (x) { return '<i>' + x + '</i>'; }).join('');
     var act = use === 'all'
       ? '<button class="btn pri" disabled>当前使用中</button>'
       : '<button class="btn pri" data-act="use-model" data-v="' + m.short + '">设为当前模型</button>';
     var badge = use === 'all' ? '<span class="mbad cur">当前使用中</span>' : (use === 'some' ? '<span class="mbad some">部分工具使用中</span>' : '');
     if (m.auto) badge = '<span class="mbad auto">自动路由</span>' + badge;
+    var defLv = reasonDefault(m);
     var specs = m.auto
-      ? [['上下文长度', '由候选决定'], ['最大输出', '由候选决定'], ['输入价', '由实际落到的候选决定'], ['输出价', '由实际落到的候选决定'], ['多模态', '视候选而定']]
-      : [['上下文长度', m.ctx], ['最大输出', m.maxOut], ['输入价', moneyM(m.inP) + ' / 百万 token'], ['输出价', moneyM(m.outP) + ' / 百万 token'], ['多模态', m.mm ? '是' : '否']];
+      ? [['上下文长度', '由候选决定'], ['最大输出', '由候选决定'], ['输入价', '由候选决定'], ['输出价', '由候选决定']]
+      : [['上下文长度', m.ctx], ['最大输出', m.maxOut], ['输入价', moneyM(m.inP) + ' / 百万 token'], ['输出价', moneyM(m.outP) + ' / 百万 token']];
+    if (!m.auto && m.reason && m.reason.length) {
+      specs.push(['推理档位', m.reason.length + ' 档' + (defLv ? ' · 默认 ' + defLv : '')]);
+    }
     var specH = specs.map(function (x) {
       return '<div class="kpi sk"><div class="lbl mono up">' + x[0] + '</div><div class="kv mono kv2">' + x[1] + '</div></div>';
     }).join('');
+    var railPrice = m.auto
+      ? '<p class="rail-note">由实际落到的候选决定</p>'
+      : '<p class="rail-price"><span class="mono">' + moneyM(m.inP) + '</span> <em>输入 / 百万 token</em></p>' +
+        '<p class="rail-sub mono">输出 ' + moneyM(m.outP) + (m.cacheP != null ? ' · 缓存 ' + moneyCache(m.cacheP) : '') + '</p>';
+    var nCol = specs.length;
     return '<div class="win uwin dwin">' + title(true) +
       '<div class="uphead"><button class="btn" data-act="back-models">← 返回模型库</button>' +
-      '<div class="mono ut"><span class="up" style="font-weight:700">模型详情 · MODEL</span><em>' + m.vendor + (m.auto ? ' · 自动路由' : '') + '</em></div>' +
-      act + '</div>' +
+      '<div class="mono ut"><span class="up" style="font-weight:700">模型详情 · MODEL</span><em>' + m.vendor + (m.auto ? ' · 自动路由' : '') + '</em></div></div>' +
       '<div class="ubody dbody">' +
       '<div class="dhero' + (use === 'all' ? ' on' : '') + (m.auto ? ' auto' : '') + '">' +
       '<div class="dh-top"><span class="vendor mono up">' + m.vendor + '</span>' + badge + '</div>' +
       '<div class="dtitle mono"><b>' + m.id + '</b><button class="btn" data-act="copy" data-v="' + m.id + '">复制模型名</button></div>' +
-      '<div class="tags mono">' + tags + '</div></div>' +
+      '<div class="tags mono">' + tags + '</div>' +
+      modalityFlow(m) +
+      '</div>' +
+      '<div class="dsplit">' +
+      '<div class="dmain">' +
       '<div class="dsec"><div class="ph"><span class="mono up" style="font-weight:700">简介</span></div>' +
       '<p class="dabout">' + esc(m.about || m.blurb) + '</p></div>' +
       '<div class="dsec"><div class="ph"><span class="mono up" style="font-weight:700">关键参数</span><span class="lbl mono">展示用假数据 · 与模型库 / 用量页量级一致</span></div>' +
-      '<div class="kpis dspecs">' + specH + '</div></div>' +
+      '<div class="kpis dspecs cols-' + nCol + '">' + specH + '</div></div>' +
+      priceBlock(m) +
+      reasonScale(m) +
       '<div class="dsec"><div class="ph"><span class="mono up" style="font-weight:700">怎么用这个模型</span><span class="lbl mono">只列出适用的工具 · 名称可复制</span></div>' +
       '<div class="hows">' + toolHow(m) + '</div></div>' +
+      compareBlock(m) +
+      relatedBlock(m) +
       '</div>' +
+      '<aside class="drail">' +
+      '<div class="rail-block"><span class="lbl mono up">模型 ID</span><p class="rail-id mono">' + esc(m.id) + '</p>' +
+      '<button class="btn" data-act="copy" data-v="' + m.id + '">复制模型名</button></div>' +
+      '<div class="rail-block"><span class="lbl mono up">价格</span>' + railPrice + '</div>' +
+      '<div class="rail-block rail-act">' + act +
+      '<p class="rail-note">写入已接入工具的当前模型，与主界面下拉同步。</p></div>' +
+      '</aside>' +
+      '</div></div>' +
       '<div class="foot mono up"><span>demo · 假数据</span><span class="foot-links"><a data-act="back-models">▸ 返回模型库</a><a data-act="back">▸ 主界面</a></span><span>账号 / Key / 席位 / 计费 → 官网</span></div></div>';
   }
 
