@@ -1,0 +1,16 @@
+{
+  "name": "vectoree-gateway-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Vectoree 网关配套应用的可点原型：纯前端、假数据，用于演示网关/模型切换、测速与用量。",
+  "license": "MIT",
+  "scripts": {
+    "start": "python3 -m http.server 8080 --directory docs",
+    "dev": "python3 -m http.server 8080 --directory docs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nooora-studio/vectoree-gateway-app.git"
+  },
+  "homepage": "https://nooora-studio.github.io/vectoree-gateway-app/"
+}
